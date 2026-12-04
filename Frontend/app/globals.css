@@ -99,7 +99,16 @@ button {
   align-items: center;
   gap: 8px;
   color: white;
-  min-width: 184px;
+  min-width: 140px;
+}
+
+.bookstay-logo-img {
+  flex-shrink: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+a:hover .bookstay-logo-img {
+  opacity: 0.92;
 }
 
 .brand-mark {
@@ -3696,6 +3705,15 @@ h2 em {
 
   .brand-name small {
     display: none;
+  }
+
+  .nav-wrap .bookstay-logo-img {
+    height: 46px !important;
+  }
+
+  .prop-navbar .bookstay-logo-img,
+  .bd-header-nav .bookstay-logo-img {
+    height: 40px !important;
   }
 
   .hero {

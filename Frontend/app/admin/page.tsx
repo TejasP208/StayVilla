@@ -17,9 +17,11 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 // Authorized Supabase admin emails
 const ALLOWED_ADMIN_EMAILS = [
+  'bookstay12@gmail.com',
   'stayvilla12@gmail.com',
   'tejasvilla@gmail.com',
 ];
@@ -83,8 +85,8 @@ export default function AdminLoginPage() {
         };
 
         try {
-          localStorage.setItem('stayvilla-admin', JSON.stringify(adminProfile));
-          localStorage.setItem('stayvilla-is-admin', 'true');
+          localStorage.setItem('bookstay-admin', JSON.stringify(adminProfile));
+          localStorage.setItem('bookstay-is-admin', 'true');
         } catch {
           // ignore storage error
         }
@@ -106,8 +108,8 @@ export default function AdminLoginPage() {
   const handleAdminLogout = async () => {
     try {
       await supabase.auth.signOut();
-      localStorage.removeItem('stayvilla-admin');
-      localStorage.removeItem('stayvilla-is-admin');
+      localStorage.removeItem('bookstay-admin');
+      localStorage.removeItem('bookstay-is-admin');
     } catch {
       // ignore
     }
@@ -157,30 +159,11 @@ export default function AdminLoginPage() {
           }}
         >
           <ArrowLeft size={16} />
-          <span>Back to StayVilla</span>
+          <span>Back to Bookstay</span>
         </Link>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            style={{
-              fontSize: '20px',
-              color: '#c8a46a',
-              fontFamily: 'serif',
-            }}
-          >
-            ⌁
-          </span>
-          <span
-            style={{
-              fontFamily: 'Georgia, serif',
-              fontWeight: 700,
-              fontSize: '16px',
-              letterSpacing: '2px',
-              color: '#1a3c34',
-            }}
-          >
-            STAY<span style={{ color: '#c8a46a' }}>VILLA</span>
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <BookstayLogo variant="dark" height={46} />
           <span
             style={{
               fontSize: '10px',
@@ -306,7 +289,7 @@ export default function AdminLoginPage() {
                   }}
                 >
                   <Building2 size={16} color="#c8a46a" />
-                  <span>StayVilla Management Console</span>
+                  <span>Bookstay Management Console</span>
                 </div>
                 <div
                   style={{
@@ -486,7 +469,7 @@ export default function AdminLoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="stayvilla12@gmail.com"
+                      placeholder="bookstay12@gmail.com"
                       required
                       autoFocus
                       style={{

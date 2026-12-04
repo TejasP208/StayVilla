@@ -14,6 +14,7 @@ import {
   Mail,
   KeyRound,
 } from 'lucide-react';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function LoginPage() {
     const userName = 'Aarav Mehta';
     const userObj = {
       name: userName,
-      email: 'aarav.mehta@stayvilla.in',
+      email: 'aarav.mehta@bookstay.in',
       phone: phoneNumber || '+91 9167914640',
       country: 'India',
       tier: 'Connoisseur Club',
@@ -54,8 +55,8 @@ export default function LoginPage() {
     };
 
     try {
-      localStorage.setItem('stayvilla-user', JSON.stringify(userObj));
-      localStorage.setItem('stayvilla-is-logged-in', 'true');
+      localStorage.setItem('bookstay-user', JSON.stringify(userObj));
+      localStorage.setItem('bookstay-is-logged-in', 'true');
     } catch {
       // ignore
     }
@@ -75,7 +76,7 @@ export default function LoginPage() {
 
     const userObj = {
       name: 'Aarav Mehta',
-      email: 'aarav.mehta@stayvilla.in',
+      email: 'aarav.mehta@bookstay.in',
       phone: '+91 9167914640',
       country: 'India',
       tier: 'Connoisseur Club',
@@ -83,8 +84,8 @@ export default function LoginPage() {
     };
 
     try {
-      localStorage.setItem('stayvilla-user', JSON.stringify(userObj));
-      localStorage.setItem('stayvilla-is-logged-in', 'true');
+      localStorage.setItem('bookstay-user', JSON.stringify(userObj));
+      localStorage.setItem('bookstay-is-logged-in', 'true');
     } catch {
       // ignore
     }
@@ -106,15 +107,12 @@ export default function LoginPage() {
           <div className="prop-nav-left">
             <Link href="/" className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>Back to StayVilla</span>
+              <span>Back to Bookstay</span>
             </Link>
           </div>
 
-          <Link href="/" className="prop-brand">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-            </span>
+          <Link href="/" className="prop-brand" aria-label="Bookstay home">
+            <BookstayLogo variant="dark" height={52} />
           </Link>
 
           <div className="prop-nav-right">
@@ -136,7 +134,7 @@ export default function LoginPage() {
               <span className="login-welcome-tag">
                 <Sparkles size={13} /> Connoisseur Club
               </span>
-              <h1>Welcome to <br />StayVilla</h1>
+              <h1>Welcome to <br />Bookstay</h1>
               <p>
                 India&apos;s most trusted luxury villa platform. Sign in to access handpicked royal estates, private chef experiences, and 24/7 dedicated concierge service.
               </p>
@@ -196,8 +194,10 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div className="login-form-header">
-                    <span className="brand-mark" style={{ fontSize: '32px', color: 'var(--gold, #c8a46a)' }}>⌁</span>
-                    <h2>Sign In to StayVilla</h2>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+                      <BookstayLogo variant="dark" height={64} />
+                    </div>
+                    <h2>Sign In to Bookstay</h2>
                     <p>Enter your phone number to receive a one-time verification code</p>
                   </div>
 
@@ -314,7 +314,7 @@ export default function LoginPage() {
                   </div>
 
                   <p className="login-terms-note">
-                    By continuing, you agree to StayVilla&apos;s{' '}
+                    By continuing, you agree to Bookstay&apos;s{' '}
                     <a href="#">Terms of Service</a> &amp; <a href="#">Privacy Policy</a>.
                   </p>
                 </>

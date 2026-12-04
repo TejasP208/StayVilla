@@ -16,6 +16,10 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 
+import { getVillaById } from '@/lib/villas';
+import { getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { BookstayLogo } from '@/components/BookstayLogo';
+
 interface Booking {
   id: string;
   reference: string;
@@ -55,6 +59,7 @@ interface VillaDetail {
   reviewsCount: number;
   pricePerNight: number;
   currency: string;
+  image?: string;
 }
 
 function formatINR(val: number): string {
@@ -70,21 +75,58 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const storedData = localStorage.getItem(`stayvilla-booking-${bookingId}`);
-      if (storedData) {
-        const parsed = JSON.parse(storedData);
-        setBooking(parsed.booking);
-        setVilla(parsed.villa || null);
+    const loadBookingData = () => {
+      try {
+        const storedData = localStorage.getItem(`bookstay-booking-${bookingId}`);
+        if (storedData) {
+          const parsed = JSON.parse(storedData);
+          if (parsed.booking) {
+            const syncedBooking = syncBookingWithEffectiveVilla(parsed.booking);
+            setBooking(syncedBooking);
+
+            const matchedVilla = getEffectiveVillaById(syncedBooking.villaId) || getVillaById(syncedBooking.villaId);
+            if (matchedVilla) {
+              setVilla({
+                id: matchedVilla.id,
+                name: matchedVilla.name,
+                description: matchedVilla.description,
+                bedrooms: matchedVilla.bedrooms,
+                bathrooms: matchedVilla.bathrooms,
+                maxGuests: matchedVilla.maxGuests,
+                rating: matchedVilla.rating,
+                reviewsCount: matchedVilla.reviewsCount,
+                pricePerNight: matchedVilla.pricePerNight,
+                currency: matchedVilla.currency,
+                image: matchedVilla.image,
+              });
+            } else if (parsed.villa) {
+              setVilla(parsed.villa);
+            }
+          }
+        }
+      } catch {
+        // failed to parse
       }
-    } catch {
-      // failed to parse
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+
+    loadBookingData();
+    window.addEventListener('bookstay-villas-updated', loadBookingData);
+    window.addEventListener('bookstay-bookings-updated', loadBookingData);
+    window.addEventListener('storage', loadBookingData);
+
+    return () => {
+      window.removeEventListener('bookstay-villas-updated', loadBookingData);
+      window.removeEventListener('bookstay-bookings-updated', loadBookingData);
+      window.removeEventListener('storage', loadBookingData);
+    };
   }, [bookingId]);
 
   const handleDownloadInvoice = () => {
     if (!booking) return;
+
+    const matchedVilla = getEffectiveVillaById(booking.villaId) || getVillaById(booking.villaId);
+    const effectiveVillaImage = matchedVilla?.image || villa?.image || booking.villaImage;
 
     const staySubtotal = villa
       ? villa.pricePerNight * booking.nights
@@ -99,7 +141,7 @@ export default function BookingDetailPage() {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Invoice ${booking.reference} - StayVilla</title>
+  <title>Invoice ${booking.reference} - Bookstay</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fff; color: #1a1a1a; padding: 48px; max-width: 800px; margin: 0 auto; }
@@ -112,7 +154,8 @@ export default function BookingDetailPage() {
     .inv-ref h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 4px; }
     .inv-ref p { font-size: 22px; font-weight: 700; color: #1a3c34; }
     .inv-date { font-size: 12px; color: #888; margin-top: 4px; }
-    .inv-villa { background: #f8f6f1; padding: 24px; border-radius: 12px; margin-bottom: 28px; }
+    .inv-villa { background: #f8f6f1; padding: 20px 24px; border-radius: 12px; margin-bottom: 28px; display: flex; align-items: center; gap: 20px; }
+    .inv-villa-img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); flex-shrink: 0; }
     .inv-villa h3 { font-size: 22px; margin-bottom: 4px; color: #1a3c34; }
     .inv-villa p { font-size: 13px; color: #666; }
     .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 28px; }
@@ -138,7 +181,7 @@ export default function BookingDetailPage() {
 <body>
   <div class="inv-header">
     <div>
-      <div class="inv-brand">⌁ STAY<span style="font-weight:400">VILLA</span><small>Luxury Villas Across India</small></div>
+      <div class="inv-brand"><img src="${typeof window !== 'undefined' ? window.location.origin : ''}/bookstay-logo.png" alt="Bookstay" style="height:68px;width:auto;display:block;margin-bottom:4px;" /></div>
       ${
         booking.guestName
           ? `<div class="inv-billed-to">
@@ -157,39 +200,13 @@ export default function BookingDetailPage() {
   </div>
 
   <div class="inv-villa">
-    <h3>${booking.villaName} <span class="inv-status ${booking.status.toLowerCase()}">${booking.status}</span></h3>
-    <p>📍 ${booking.villaLocation}</p>
-  </div>
-
-  <div class="inv-grid">
-    <div class="inv-cell"><label>Check-in</label><span>${booking.checkIn}</span></div>
-    <div class="inv-cell"><label>Check-out</label><span>${booking.checkOut}</span></div>
-    <div class="inv-cell"><label>Duration</label><span>${booking.nights} Nights</span></div>
-    <div class="inv-cell"><label>Guests</label><span>${booking.adults} Adults${booking.children > 0 ? `, ${booking.children} Children` : ''}</span></div>
-  </div>
-
-  <table class="inv-table">
-    <thead><tr><th>Description</th><th>Amount</th></tr></thead>
-    <tbody>
-      <tr><td>Villa Stay — ${villa ? villa.currency : booking.currency}${villa ? formatINR(villa.pricePerNight) : '—'} × ${booking.nights} nights</td><td>${booking.currency}${formatINR(staySubtotal)}</td></tr>
-      ${booking.mealPlan === 'with-food' ? `<tr><td>Royal Gourmet Dining &amp; Private Chef Plan (${booking.guests} guests × ${booking.nights} nights)</td><td>${booking.currency}${formatINR(mealTotal)}</td></tr>` : '<tr><td>Dining Plan — Villa Stay Only (No Meals)</td><td>₹0</td></tr>'}
-      <tr><td>Cleaning &amp; Maintenance Fee</td><td>${booking.currency}${formatINR(cleaningFee)}</td></tr>
-      <tr><td>StayVilla Concierge Fee (5%)</td><td>${booking.currency}${formatINR(serviceFee)}</td></tr>
-    </tbody>
-  </table>
-
-  <div class="inv-total">
-    <div class="inv-total-box">
-      <label>Total Amount (INR)</label>
-      <span>${booking.currency}${formatINR(booking.totalPrice)}</span>
+    ${effectiveVillaImage ? `<img src="${effectiveVillaImage}" alt="${booking.villaName}" class="inv-villa-img" />` : ''}
+    <div>
+      <h3>${booking.villaName} <span class="inv-status ${booking.status.toLowerCase()}">${booking.status}</span></h3>
+      <p>📍 ${booking.villaLocation}</p>
     </div>
   </div>
 
-  <div class="inv-villa">
-    <h3>${booking.villaName} <span class="inv-status ${booking.status.toLowerCase()}">${booking.status}</span></h3>
-    <p>📍 ${booking.villaLocation}</p>
-  </div>
-
   <div class="inv-grid">
     <div class="inv-cell"><label>Check-in</label><span>${booking.checkIn}</span></div>
     <div class="inv-cell"><label>Check-out</label><span>${booking.checkOut}</span></div>
@@ -203,7 +220,7 @@ export default function BookingDetailPage() {
       <tr><td>Villa Stay — ${villa ? villa.currency : booking.currency}${villa ? formatINR(villa.pricePerNight) : '—'} × ${booking.nights} nights</td><td>${booking.currency}${formatINR(staySubtotal)}</td></tr>
       ${booking.mealPlan === 'with-food' ? `<tr><td>Royal Gourmet Dining &amp; Private Chef Plan (${booking.guests} guests × ${booking.nights} nights)</td><td>${booking.currency}${formatINR(mealTotal)}</td></tr>` : '<tr><td>Dining Plan — Villa Stay Only (No Meals)</td><td>₹0</td></tr>'}
       <tr><td>Cleaning &amp; Maintenance Fee</td><td>${booking.currency}${formatINR(cleaningFee)}</td></tr>
-      <tr><td>StayVilla Concierge Fee (5%)</td><td>${booking.currency}${formatINR(serviceFee)}</td></tr>
+      <tr><td>Bookstay Concierge Fee (5%)</td><td>${booking.currency}${formatINR(serviceFee)}</td></tr>
     </tbody>
   </table>
 
@@ -215,7 +232,7 @@ export default function BookingDetailPage() {
   </div>
 
   <div class="inv-footer">
-    <p>StayVilla Luxury Hospitality Pvt. Ltd. · GSTIN: 27AABCS1234C1Z5 · CIN: U55101MH2022PTC384512</p>
+    <p>Bookstay Luxury Hospitality Pvt. Ltd. · GSTIN: 27AABCS1234C1Z5 · CIN: U55101MH2022PTC384512</p>
     <p style="margin-top:6px">This is a computer-generated invoice and does not require a physical signature.</p>
   </div>
 </body>
@@ -248,7 +265,7 @@ export default function BookingDetailPage() {
           <h2>Booking not found</h2>
           <p>This booking may have expired or the link is invalid.</p>
           <a href="/" className="bd-back-link">
-            <ArrowLeft size={16} /> Return to StayVilla
+            <ArrowLeft size={16} /> Return to Bookstay
           </a>
         </div>
       </main>
@@ -269,13 +286,10 @@ export default function BookingDetailPage() {
       <header className="bd-header-nav">
         <div className="bd-header-inner">
           <a href="/" className="bd-header-back-btn">
-            <ArrowLeft size={16} /> Back to StayVilla
+            <ArrowLeft size={16} /> Back to Bookstay
           </a>
-          <a href="/" className="bd-header-brand">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-            </span>
+          <a href="/" className="bd-header-brand" aria-label="Bookstay home">
+            <BookstayLogo variant="light" height={50} />
           </a>
           <div className="bd-header-meta">
             <span className="bd-header-ref">Ref: <strong>{booking.reference}</strong></span>
@@ -388,7 +402,7 @@ export default function BookingDetailPage() {
               <span>{booking.currency}{formatINR(cleaningFee)}</span>
             </div>
             <div className="bd-price-row">
-              <span>StayVilla Concierge Fee (5%)</span>
+              <span>Bookstay Concierge Fee (5%)</span>
               <span>{booking.currency}{formatINR(serviceFee)}</span>
             </div>
             <div className="bd-price-row bd-price-total">
@@ -429,7 +443,7 @@ export default function BookingDetailPage() {
                 For cancellation and date modifications, please contact our concierge team directly via{' '}
                 <a
                   href={`https://wa.me/919167914640?text=${encodeURIComponent(
-                    `Hello StayVilla Concierge, I would like to request cancellation for reservation ${booking.reference} (${booking.villaName}).`
+                    `Hello Bookstay Concierge, I would like to request cancellation for reservation ${booking.reference} (${booking.villaName}).`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -453,18 +467,17 @@ export default function BookingDetailPage() {
             <Download size={16} /> Download Invoice
           </button>
           <a href="/" className="bd-home-btn">
-            <ArrowLeft size={16} /> Back to StayVilla
+            <ArrowLeft size={16} /> Back to Bookstay
           </a>
         </div>
 
         {/* Footer */}
         <div className="bd-page-footer">
-          <p>
-            <span className="bd-footer-brand">⌁ STAY<span>VILLA</span></span>
-            <small>Luxury Villas Across India</small>
-          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '6px' }}>
+            <BookstayLogo variant="dark" height={52} />
+          </div>
           <p className="bd-footer-legal">
-            StayVilla Luxury Hospitality Pvt. Ltd. · GSTIN: 27AABCS1234C1Z5
+            Bookstay Luxury Hospitality Pvt. Ltd. · GSTIN: 27AABCS1234C1Z5
           </p>
         </div>
       </div>

@@ -23,7 +23,9 @@ import {
   Star,
   Check,
 } from 'lucide-react';
-import { allVillas, formatINR, Villa } from '@/lib/villas';
+import { allVillas, formatINR, Villa, getVillaById } from '@/lib/villas';
+import { getEffectiveVillaById } from '@/lib/admin-store';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 interface PendingCheckout {
   villaId: string;
@@ -59,7 +61,7 @@ export default function CheckoutPage() {
   // Form Fields
   const [firstName, setFirstName] = useState('Aarav');
   const [lastName, setLastName] = useState('Mehta');
-  const [email, setEmail] = useState('aarav.mehta@stayvilla.in');
+  const [email, setEmail] = useState('aarav.mehta@bookstay.in');
   const [phone, setPhone] = useState('+91 91679 14640');
   const [hasGst, setHasGst] = useState(false);
   const [gstNumber, setGstNumber] = useState('');
@@ -71,12 +73,17 @@ export default function CheckoutPage() {
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   useEffect(() => {
-    const foundVilla = allVillas.find((v) => v.id === villaId) || allVillas[0];
-    setVilla(foundVilla);
+    const updateVillaData = () => {
+      const foundVilla = getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas.find((v) => v.id === villaId) || allVillas[0];
+      setVilla(foundVilla);
+    };
+
+    updateVillaData();
+    window.addEventListener('bookstay-villas-updated', updateVillaData);
 
     // Try loading pending checkout data
     try {
-      const stored = localStorage.getItem('stayvilla-pending-checkout');
+      const stored = localStorage.getItem('bookstay-pending-checkout');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed.villaId === villaId || !villaId) {
@@ -85,7 +92,7 @@ export default function CheckoutPage() {
       }
 
       // Pre-fill user profile if logged in
-      const userProfileStr = localStorage.getItem('stayvilla-user');
+      const userProfileStr = localStorage.getItem('bookstay-user');
       if (userProfileStr) {
         const profile = JSON.parse(userProfileStr);
         if (profile.name) {
@@ -101,6 +108,10 @@ export default function CheckoutPage() {
     }
 
     setLoading(false);
+
+    return () => {
+      window.removeEventListener('bookstay-villas-updated', updateVillaData);
+    };
   }, [villaId]);
 
   // Fallback defaults if page refreshed directly
@@ -168,7 +179,7 @@ export default function CheckoutPage() {
     try {
       // Store in individual cache for /booking/[id]
       localStorage.setItem(
-        `stayvilla-booking-${newBookingId}`,
+        `bookstay-booking-${newBookingId}`,
         JSON.stringify({
           booking: confirmedBooking,
           villa: villa
@@ -189,13 +200,13 @@ export default function CheckoutPage() {
       );
 
       // Store in all bookings list for /my-bookings
-      const existing = localStorage.getItem('stayvilla-bookings');
+      const existing = localStorage.getItem('bookstay-bookings');
       const list = existing ? JSON.parse(existing) : [];
       list.unshift(confirmedBooking);
-      localStorage.setItem('stayvilla-bookings', JSON.stringify(list));
+      localStorage.setItem('bookstay-bookings', JSON.stringify(list));
 
       // Clean pending checkout
-      localStorage.removeItem('stayvilla-pending-checkout');
+      localStorage.removeItem('bookstay-pending-checkout');
     } catch (err) {
       console.error('Failed to save booking', err);
     }
@@ -221,11 +232,8 @@ export default function CheckoutPage() {
             </Link>
           </div>
 
-          <Link href="/" className="prop-brand">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-            </span>
+          <Link href="/" className="prop-brand" aria-label="Bookstay home">
+            <BookstayLogo variant="dark" height={52} />
           </Link>
 
           <div className="prop-nav-right">
@@ -298,7 +306,7 @@ export default function CheckoutPage() {
                         <Mail size={16} className="input-icon" />
                         <input
                           type="email"
-                          placeholder="aarav.mehta@stayvilla.in"
+                          placeholder="aarav.mehta@bookstay.in"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
@@ -420,7 +428,7 @@ export default function CheckoutPage() {
                   </button>
 
                   <p className="checkout-terms-note">
-                    By clicking <strong>Pay</strong>, you agree to StayVilla&apos;s Terms of Booking and Cancellation Policy.
+                    By clicking <strong>Pay</strong>, you agree to Bookstay&apos;s Terms of Booking and Cancellation Policy.
                   </p>
                 </div>
               </form>
@@ -442,7 +450,7 @@ export default function CheckoutPage() {
                   <span className="summary-tag">
                     <Sparkles size={12} /> Confirmed Stay
                   </span>
-                  <h3>{villa?.name || 'StayVilla Sanctuary'}</h3>
+                  <h3>{villa?.name || 'Bookstay Sanctuary'}</h3>
                   <p className="summary-location">
                     <MapPin size={13} /> {villa?.location || 'India'}
                   </p>
@@ -524,7 +532,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="p-row">
-                  <span>StayVilla Concierge Fee (5%)</span>
+                  <span>Bookstay Concierge Fee (5%)</span>
                   <span>{villa?.currency || '₹'}{formatINR(serviceFee)}</span>
                 </div>
 

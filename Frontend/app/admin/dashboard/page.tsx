@@ -37,6 +37,7 @@ import {
   saveEffectiveDestinations,
 } from '@/lib/admin-store';
 import { supabase } from '@/lib/supabase';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -77,8 +78,8 @@ export default function AdminDashboardPage() {
   // Check auth on mount
   useEffect(() => {
     try {
-      const isAdmin = localStorage.getItem('stayvilla-is-admin');
-      const adminData = localStorage.getItem('stayvilla-admin');
+      const isAdmin = localStorage.getItem('bookstay-is-admin');
+      const adminData = localStorage.getItem('bookstay-admin');
 
       if (!isAdmin || isAdmin !== 'true') {
         router.push('/admin');
@@ -113,8 +114,8 @@ export default function AdminDashboardPage() {
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut();
-      localStorage.removeItem('stayvilla-admin');
-      localStorage.removeItem('stayvilla-is-admin');
+      localStorage.removeItem('bookstay-admin');
+      localStorage.removeItem('bookstay-is-admin');
     } catch {
       // ignore
     }
@@ -238,10 +239,10 @@ export default function AdminDashboardPage() {
       ],
       houseRules: ['Check-in after 2:00 PM', 'Check-out by 11:00 AM', 'No smoking inside'],
       host: {
-        name: 'StayVilla Concierge',
+        name: 'Bookstay Concierge',
         role: 'Estate Host',
         avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=200',
-        badge: 'StayVilla Superhost',
+        badge: 'Bookstay Superhost',
         responseRate: '100% (within 15 minutes)',
       },
       reviews: [],
@@ -478,18 +479,7 @@ export default function AdminDashboardPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
           <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '22px', color: '#c8a46a', fontFamily: 'serif' }}>⌁</span>
-            <span
-              style={{
-                fontFamily: 'Georgia, serif',
-                fontWeight: 700,
-                fontSize: '18px',
-                letterSpacing: '2px',
-                color: '#1a3c34',
-              }}
-            >
-              STAY<span style={{ color: '#c8a46a' }}>VILLA</span>
-            </span>
+            <BookstayLogo variant="dark" height={48} />
           </Link>
 
           <span

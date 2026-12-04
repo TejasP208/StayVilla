@@ -108,10 +108,10 @@ export const allVillas: Villa[] = [
       'Pet friendly upon prior request & concierge confirmation',
     ],
     host: {
-      name: 'StayVilla Heritage Reserve',
+      name: 'Bookstay Heritage Reserve',
       role: 'Superhost & Estate Manager',
       avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Verified Luxury Host',
+      badge: 'Bookstay Verified Luxury Host',
       responseRate: '100% (within 15 minutes)',
     },
     reviews: [
@@ -194,7 +194,7 @@ export const allVillas: Villa[] = [
       name: 'Armaan & Sarah Noronha',
       role: 'Goa Superhost',
       avatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Certified Host',
+      badge: 'Bookstay Certified Host',
       responseRate: '100% (within 30 minutes)',
     },
     reviews: [
@@ -274,10 +274,10 @@ export const allVillas: Villa[] = [
       'Pets welcomed with prior arrangement',
     ],
     host: {
-      name: 'StayVilla Backwater Reserves',
+      name: 'Bookstay Backwater Reserves',
       role: 'Kerala Superhost & Naturalist',
       avatar: 'https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Premium Partner',
+      badge: 'Bookstay Premium Partner',
       responseRate: '100% (within 10 minutes)',
     },
     reviews: [
@@ -352,7 +352,7 @@ export const allVillas: Villa[] = [
       name: 'Aditya & Tenzin',
       role: 'Himalayan Mountain Host',
       avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Mountain Specialist',
+      badge: 'Bookstay Mountain Specialist',
       responseRate: '100% (within 20 minutes)',
     },
     reviews: [
@@ -425,10 +425,10 @@ export const allVillas: Villa[] = [
       'Events and royal dinners upon prior reservation',
     ],
     host: {
-      name: 'StayVilla Royal Collection',
+      name: 'Bookstay Royal Collection',
       role: 'Heritage Custodian & Superhost',
       avatar: 'https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Ultra Luxury Heritage',
+      badge: 'Bookstay Ultra Luxury Heritage',
       responseRate: '100% (within 5 minutes)',
     },
     reviews: [
@@ -503,7 +503,7 @@ export const allVillas: Villa[] = [
       name: 'Kavery & Bopanna',
       role: '3rd-Generation Planters & Hosts',
       avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=200',
-      badge: 'StayVilla Superhost',
+      badge: 'Bookstay Superhost',
       responseRate: '100% (within 15 minutes)',
     },
     reviews: [
@@ -523,7 +523,7 @@ export const allVillas: Villa[] = [
 export function getVillaById(id: string): Villa | undefined {
   if (typeof window !== 'undefined') {
     try {
-      const custom = localStorage.getItem('stayvilla-custom-villas');
+      const custom = localStorage.getItem('bookstay-custom-villas');
       if (custom) {
         const parsed: Villa[] = JSON.parse(custom);
         const match = parsed.find((v) => v.id === id);

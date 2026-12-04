@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   RotateCcw,
 } from 'lucide-react';
-import { formatINR } from '@/lib/villas';
+import { formatINR, getVillaById } from '@/lib/villas';
+import { getEffectiveVillas, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 interface Booking {
   id: string;
@@ -104,18 +106,34 @@ export default function MyBookingsPage() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('stayvilla-bookings');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setBookings(parsed);
+    const loadAndSyncBookings = () => {
+      try {
+        const stored = localStorage.getItem('bookstay-bookings');
+        let rawList = initialBookings;
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            rawList = parsed;
+          }
         }
+        const synced = rawList.map((b) => syncBookingWithEffectiveVilla(b));
+        setBookings(synced);
+      } catch {
+        // fallback
       }
-    } catch {
-      // fallback
-    }
-    setIsLoaded(true);
+      setIsLoaded(true);
+    };
+
+    loadAndSyncBookings();
+    window.addEventListener('bookstay-villas-updated', loadAndSyncBookings);
+    window.addEventListener('bookstay-bookings-updated', loadAndSyncBookings);
+    window.addEventListener('storage', loadAndSyncBookings);
+
+    return () => {
+      window.removeEventListener('bookstay-villas-updated', loadAndSyncBookings);
+      window.removeEventListener('bookstay-bookings-updated', loadAndSyncBookings);
+      window.removeEventListener('storage', loadAndSyncBookings);
+    };
   }, []);
 
   const displayedBookings = bookings.filter((b) => {
@@ -131,23 +149,40 @@ export default function MyBookingsPage() {
     .reduce((acc, curr) => acc + curr.totalPrice, 0);
 
   const handleOpenBookingDetail = (booking: Booking) => {
+    const synced = syncBookingWithEffectiveVilla(booking);
+    const matchedVilla = getVillaById(booking.villaId);
     try {
       localStorage.setItem(
-        `stayvilla-booking-${booking.id}`,
+        `bookstay-booking-${booking.id}`,
         JSON.stringify({
-          booking,
-          villa: {
-            id: booking.villaId,
-            name: booking.villaName,
-            description: 'Luxury bespoke private villa stay in India.',
-            bedrooms: booking.rooms,
-            bathrooms: booking.rooms,
-            maxGuests: booking.guests,
-            rating: '4.98',
-            reviewsCount: 48,
-            pricePerNight: Math.round((booking.totalPrice - 3500) / (booking.nights * 1.05)),
-            currency: booking.currency,
-          },
+          booking: synced,
+          villa: matchedVilla
+            ? {
+                id: matchedVilla.id,
+                name: matchedVilla.name,
+                description: matchedVilla.description,
+                bedrooms: matchedVilla.bedrooms,
+                bathrooms: matchedVilla.bathrooms,
+                maxGuests: matchedVilla.maxGuests,
+                rating: matchedVilla.rating,
+                reviewsCount: matchedVilla.reviewsCount,
+                pricePerNight: matchedVilla.pricePerNight,
+                currency: matchedVilla.currency,
+                image: matchedVilla.image,
+              }
+            : {
+                id: booking.villaId,
+                name: synced.villaName,
+                description: 'Luxury bespoke private villa stay in India.',
+                bedrooms: booking.rooms,
+                bathrooms: booking.rooms,
+                maxGuests: booking.guests,
+                rating: '4.98',
+                reviewsCount: 48,
+                pricePerNight: Math.round((booking.totalPrice - 3500) / (booking.nights * 1.05)),
+                currency: booking.currency,
+                image: synced.villaImage,
+              },
         })
       );
     } catch {
@@ -164,20 +199,17 @@ export default function MyBookingsPage() {
           <div className="prop-nav-left">
             <Link href="/" className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>Back to StayVilla</span>
+              <span>Back to Bookstay</span>
             </Link>
           </div>
 
-          <Link href="/" className="prop-brand">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-            </span>
+          <Link href="/" className="prop-brand" aria-label="Bookstay home">
+            <BookstayLogo variant="dark" height={52} />
           </Link>
 
           <div className="prop-nav-right">
             <a
-              href="https://wa.me/919167914640?text=Hello%20StayVilla%20Concierge,%20I%20have%20an%20inquiry%20about%20my%20bookings."
+              href="https://wa.me/919167914640?text=Hello%20Bookstay%20Concierge,%20I%20have%20an%20inquiry%20about%20my%20bookings."
               target="_blank"
               rel="noopener noreferrer"
               className="prop-action-btn"
@@ -199,7 +231,7 @@ export default function MyBookingsPage() {
             </span>
             <h1 className="myb-title">My Bookings in India</h1>
             <p className="myb-subtitle">
-              Manage your reserved luxury stays, access official tax invoices, and connect with your StayVilla concierge.
+              Manage your reserved luxury stays, access official tax invoices, and connect with your Bookstay concierge.
             </p>
           </div>
 
@@ -324,7 +356,7 @@ export default function MyBookingsPage() {
                       {b.status === 'Confirmed' && (
                         <a
                           href={`https://wa.me/919167914640?text=${encodeURIComponent(
-                            `Hello StayVilla Concierge, I would like to request assistance/cancellation for booking ${b.reference} (${b.villaName}).`
+                            `Hello Bookstay Concierge, I would like to request assistance/cancellation for booking ${b.reference} (${b.villaName}).`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

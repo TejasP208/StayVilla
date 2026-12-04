@@ -53,6 +53,8 @@ import {
   subMonths,
 } from 'date-fns';
 import { allVillas, getVillaById, formatINR, Villa } from '@/lib/villas';
+import { getEffectiveVillaById } from '@/lib/admin-store';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 // Helper icon component
 function AmenityIcon({ name }: { name: string }) {
@@ -90,7 +92,21 @@ export default function PropertyDetailPage() {
   const searchParams = useSearchParams();
   const villaId = params.id as string;
 
-  const villa = useMemo(() => getVillaById(villaId) || allVillas[0], [villaId]);
+  const [villa, setVilla] = useState<Villa>(() => getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas[0]);
+
+  useEffect(() => {
+    const syncVilla = () => {
+      const v = getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas[0];
+      setVilla(v);
+    };
+    syncVilla();
+    window.addEventListener('bookstay-villas-updated', syncVilla);
+    window.addEventListener('storage', syncVilla);
+    return () => {
+      window.removeEventListener('bookstay-villas-updated', syncVilla);
+      window.removeEventListener('storage', syncVilla);
+    };
+  }, [villaId]);
 
   const today = useMemo(() => startOfToday(), []);
 
@@ -166,7 +182,7 @@ export default function PropertyDetailPage() {
   // Saved villas from localStorage
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('stayvilla-saved');
+      const saved = localStorage.getItem('bookstay-saved');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed[villa.id]) setIsSaved(true);
@@ -178,10 +194,10 @@ export default function PropertyDetailPage() {
 
   const toggleSave = () => {
     try {
-      const saved = localStorage.getItem('stayvilla-saved');
+      const saved = localStorage.getItem('bookstay-saved');
       const parsed = saved ? JSON.parse(saved) : {};
       parsed[villa.id] = !parsed[villa.id];
-      localStorage.setItem('stayvilla-saved', JSON.stringify(parsed));
+      localStorage.setItem('bookstay-saved', JSON.stringify(parsed));
       setIsSaved(!isSaved);
     } catch {
       setIsSaved(!isSaved);
@@ -266,7 +282,7 @@ export default function PropertyDetailPage() {
     };
 
     try {
-      localStorage.setItem('stayvilla-pending-checkout', JSON.stringify(pendingCheckout));
+      localStorage.setItem('bookstay-pending-checkout', JSON.stringify(pendingCheckout));
     } catch (e) {
       console.error('Failed to store pending checkout in localStorage', e);
     }
@@ -297,11 +313,8 @@ export default function PropertyDetailPage() {
             </Link>
           </div>
 
-          <Link href="/" className="prop-brand">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-            </span>
+          <Link href="/" className="prop-brand" aria-label="Bookstay home">
+            <BookstayLogo variant="dark" height={52} />
           </Link>
 
           <div className="prop-nav-right">
@@ -338,7 +351,7 @@ export default function PropertyDetailPage() {
               <span>({villa.reviewsCount} verified reviews)</span>
             </div>
             <span className="prop-verified-badge">
-              <ShieldCheck size={14} /> StayVilla Verified Sanctuary
+              <ShieldCheck size={14} /> Bookstay Verified Sanctuary
             </span>
           </div>
 
@@ -513,7 +526,7 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
               <p className="host-note">
-                Our on-property hospitality staff and dedicated 24/7 StayVilla Concierge curate seamless airport transfers, customized dining itineraries, and private excursions tailored to your preferences.
+                Our on-property hospitality staff and dedicated 24/7 Bookstay Concierge curate seamless airport transfers, customized dining itineraries, and private excursions tailored to your preferences.
               </p>
               <div className="host-stats">
                 <div>
@@ -874,7 +887,7 @@ export default function PropertyDetailPage() {
                   </span>
                 </div>
                 <div className="p-row">
-                  <span>StayVilla concierge service (5%)</span>
+                  <span>Bookstay concierge service (5%)</span>
                   <span>
                     {villa.currency}
                     {formatINR(serviceFee)}
@@ -1025,7 +1038,7 @@ export default function PropertyDetailPage() {
               </div>
 
               <p className="concierge-note">
-                <Sparkle size={14} /> Our dedicated StayVilla concierge will contact you 48 hours prior to check-in with private arrival arrangements and local airport transfers.
+                <Sparkle size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in with private arrival arrangements and local airport transfers.
               </p>
 
               <div className="success-actions-row">

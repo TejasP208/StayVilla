@@ -62,8 +62,9 @@ import {
   isWithinInterval,
 } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { allVillas, Villa, formatINR } from '@/lib/villas';
-import { getEffectiveVillas, getEffectiveDestinations } from '@/lib/admin-store';
+import { allVillas, Villa, formatINR, getVillaById } from '@/lib/villas';
+import { getEffectiveVillas, getEffectiveDestinations, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { BookstayLogo } from '@/components/BookstayLogo';
 
 const heroImage = '/Villa_img.avif';
 
@@ -262,7 +263,7 @@ export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: 'Aarav Mehta',
-    email: 'aarav.mehta@stayvilla.in',
+    email: 'aarav.mehta@bookstay.in',
     phone: '+91 9167914640',
     country: 'India',
     tier: 'Connoisseur Club',
@@ -350,7 +351,7 @@ export default function Home() {
   };
 
   // Login Form state
-  const [loginEmail, setLoginEmail] = useState('aarav.mehta@stayvilla.in');
+  const [loginEmail, setLoginEmail] = useState('aarav.mehta@bookstay.in');
   const [loginName, setLoginName] = useState('Aarav Mehta');
 
   // Search bar ref for click outside
@@ -387,17 +388,30 @@ export default function Home() {
   useEffect(() => {
     // Load dynamic villas and destinations
     const loadDynamicData = () => {
-      setVillasData(getEffectiveVillas());
+      const effVillas = getEffectiveVillas();
+      setVillasData(effVillas);
       setActiveDestinations(getEffectiveDestinations());
+
+      // Sync bookings with effective villas
+      try {
+        const stored = localStorage.getItem('bookstay-bookings');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setBookings(parsed.map((b) => syncBookingWithEffectiveVilla(b)));
+          }
+        }
+      } catch {}
     };
     loadDynamicData();
 
-    window.addEventListener('stayvilla-villas-updated', loadDynamicData);
-    window.addEventListener('stayvilla-destinations-updated', loadDynamicData);
+    window.addEventListener('bookstay-villas-updated', loadDynamicData);
+    window.addEventListener('bookstay-bookings-updated', loadDynamicData);
+    window.addEventListener('bookstay-destinations-updated', loadDynamicData);
     window.addEventListener('storage', loadDynamicData);
     try {
-      const storedAuth = localStorage.getItem('stayvilla-is-logged-in');
-      const storedUser = localStorage.getItem('stayvilla-user');
+      const storedAuth = localStorage.getItem('bookstay-is-logged-in');
+      const storedUser = localStorage.getItem('bookstay-user');
       if (storedAuth === 'false') {
         setIsLoggedIn(false);
       } else if (storedAuth === 'true') {
@@ -425,8 +439,9 @@ export default function Home() {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
-      window.removeEventListener('stayvilla-villas-updated', loadDynamicData);
-      window.removeEventListener('stayvilla-destinations-updated', loadDynamicData);
+      window.removeEventListener('bookstay-villas-updated', loadDynamicData);
+      window.removeEventListener('bookstay-bookings-updated', loadDynamicData);
+      window.removeEventListener('bookstay-destinations-updated', loadDynamicData);
       window.removeEventListener('storage', loadDynamicData);
     };
   }, []);
@@ -688,7 +703,7 @@ export default function Home() {
     setIsLoggedIn(false);
     setMenuOpen(false);
     try {
-      localStorage.setItem('stayvilla-is-logged-in', 'false');
+      localStorage.setItem('bookstay-is-logged-in', 'false');
     } catch {}
     setToastMessage('You have been logged out.');
     setSearchSent(true);
@@ -702,12 +717,12 @@ export default function Home() {
     setUserProfile((prev) => ({
       ...prev,
       name: loginName || 'Aarav Mehta',
-      email: loginEmail || 'aarav.mehta@stayvilla.in',
+      email: loginEmail || 'aarav.mehta@bookstay.in',
     }));
     setProfileForm((prev) => ({
       ...prev,
       name: loginName || 'Aarav Mehta',
-      email: loginEmail || 'aarav.mehta@stayvilla.in',
+      email: loginEmail || 'aarav.mehta@bookstay.in',
     }));
     setLoginModalOpen(false);
     setToastMessage(`Welcome back, ${loginName || 'Aarav'}!`);
@@ -735,11 +750,12 @@ export default function Home() {
 
   // Open full booking detail page in a new tab
   const handleOpenBookingDetail = (b: Booking) => {
-    const villa = allVillas.find((v) => v.id === b.villaId);
+    const synced = syncBookingWithEffectiveVilla(b);
+    const villa = getEffectiveVillaById(b.villaId) || getVillaById(b.villaId) || villasData.find((v) => v.id === b.villaId) || allVillas.find((v) => v.id === b.villaId);
     try {
       localStorage.setItem(
-        `stayvilla-booking-${b.id}`,
-        JSON.stringify({ booking: b, villa: villa || null })
+        `bookstay-booking-${b.id}`,
+        JSON.stringify({ booking: synced, villa: villa || null })
       );
     } catch (err) {
       console.error('Failed to save booking to localStorage', err);
@@ -796,12 +812,8 @@ export default function Home() {
 
         {/* Navigation */}
         <header className="nav-wrap">
-          <a href="#top" className="brand" aria-label="StayVilla home">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-              <small>LUXURY VILLAS ACROSS INDIA</small>
-            </span>
+          <a href="#top" className="brand" aria-label="Bookstay home">
+            <BookstayLogo variant="light" height={60} />
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
@@ -1063,7 +1075,7 @@ export default function Home() {
                     </div>
                     <div className="dest-info">
                       <strong>All Destinations in India</strong>
-                      <span>Browse all curated StayVilla properties in India</span>
+                      <span>Browse all curated Bookstay properties in India</span>
                     </div>
                   </button>
 
@@ -1447,7 +1459,7 @@ export default function Home() {
       {/* INTRO SECTION */}
       <section className="intro-section section-pad" id="about">
         <div className="intro-copy">
-          <p className="eyebrow">The StayVilla Indian Standard</p>
+          <p className="eyebrow">The Bookstay Indian Standard</p>
           <h2>
             More than a place to stay <em>stay.</em>
           </h2>
@@ -1455,7 +1467,7 @@ export default function Home() {
         <div className="intro-text">
           <p>
             From centuries-old Rajasthani villas and serene Kerala backwater sanctuaries to mist-shrouded Himalayan chalets,
-            each StayVilla across India is handpicked for soul-stirring architecture and warm Indian hospitality.
+            each Bookstay property across India is handpicked for soul-stirring architecture and warm Indian hospitality.
           </p>
           <a className="text-link" href="#villas">
             Discover our story <ArrowRight size={16} />
@@ -1737,7 +1749,7 @@ export default function Home() {
           <div className="quote-mark">“</div>
           <p>
             {[
-              'StayVilla made our anniversary in Udaipur feel like a royal fairytale. The lake view, the personal thali dining, the private courtyard — quietly magical.',
+              'Bookstay made our anniversary in Udaipur feel like a royal fairytale. The lake view, the personal thali dining, the private courtyard — quietly magical.',
               'The backwaters villa in Kerala gave us the deep rest we needed away from Mumbai’s rush. Waking up to bird songs over the lake was incomparable.',
               'Our family reunion in Manali was unforgettable. The roaring fireplace, cedar scent, and snow peaks view were breathtaking.',
             ][activeTestimonial]}
@@ -1796,12 +1808,8 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="footer" id="contact">
         <div className="footer-brand">
-          <a href="#top" className="brand footer-logo">
-            <span className="brand-mark">⌁</span>
-            <span className="brand-name">
-              STAY<span>VILLA</span>
-              <small>LUXURY VILLAS ACROSS INDIA</small>
-            </span>
+          <a href="#top" className="brand footer-logo" aria-label="Bookstay home">
+            <BookstayLogo variant="light" height={78} />
           </a>
           <p>
             Exceptional Indian homes.<br />
@@ -1830,7 +1838,7 @@ export default function Home() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2025 StayVilla India Pvt. Ltd. All rights reserved.</span>
+          <span>© 2025 Bookstay India Pvt. Ltd. All rights reserved.</span>
           <span>Privacy · Terms · Cookies</span>
           <span className="payment-icons">UPI · RuPay · NetBanking · VISA · Master · Pay</span>
         </div>
@@ -1886,7 +1894,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="concierge-note">
-                  <Sparkle size={14} /> Our dedicated StayVilla concierge will contact you 48 hours prior to check-in
+                  <Sparkle size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in
                   with private arrival arrangements and local airport transfers.
                 </p>
                 <div className="success-actions-row">
@@ -2001,7 +2009,7 @@ export default function Home() {
                           </span>
                         </div>
                         <div className="price-row">
-                          <span>StayVilla concierge service fee (5%)</span>
+                          <span>Bookstay concierge service fee (5%)</span>
                           <span>
                             {selectedVillaForBooking.currency}
                             {formatINR(serviceFee)}
@@ -2136,7 +2144,7 @@ export default function Home() {
                         {b.status === 'Confirmed' ? (
                           <a
                             href={`https://wa.me/919167914640?text=${encodeURIComponent(
-                              `Hello StayVilla Concierge, I would like to request cancellation for reservation ${b.reference} (${b.villaName}).`
+                              `Hello Bookstay Concierge, I would like to request cancellation for reservation ${b.reference} (${b.villaName}).`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -2284,7 +2292,7 @@ export default function Home() {
                 </div>
 
                 <div className="preferences-section">
-                  <h4>StayVilla India Privileges</h4>
+                  <h4>Bookstay India Privileges</h4>
                   <div className="privilege-tags">
                     <span>✓ 24/7 Dedicated Concierge & Butler</span>
                     <span>✓ Airport & Helipad Transfers</span>
@@ -2328,8 +2336,10 @@ export default function Home() {
             </button>
 
             <div className="auth-modal-header">
-              <span className="brand-mark" style={{ fontSize: '32px' }}>⌁</span>
-              <h2>Welcome to StayVilla India</h2>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+                <BookstayLogo variant="dark" height={60} />
+              </div>
+              <h2>Welcome to Bookstay India</h2>
               <p>Log in to access your royal bookings, saved villas and bespoke concierge services.</p>
             </div>
 
@@ -2349,7 +2359,7 @@ export default function Home() {
                 <label>Email Address</label>
                 <input
                   type="email"
-                  placeholder="aarav.mehta@stayvilla.in"
+                  placeholder="aarav.mehta@bookstay.in"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   required
@@ -2365,7 +2375,7 @@ export default function Home() {
                 className="quick-demo-btn"
                 onClick={() => {
                   setLoginName('Aarav Mehta');
-                  setLoginEmail('aarav.mehta@stayvilla.in');
+                  setLoginEmail('aarav.mehta@bookstay.in');
                   setIsLoggedIn(true);
                   setLoginModalOpen(false);
                   setToastMessage('Welcome back, Aarav Mehta!');
