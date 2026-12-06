@@ -1,4 +1,4 @@
-import { Villa, allVillas } from './villas';
+import { Villa, allVillas, popularDestinations, isMaharashtraVilla } from './villas';
 
 export interface DestinationItem {
   name: string;
@@ -11,68 +11,18 @@ export interface DestinationItem {
   villasCount: number;
 }
 
-export const initialDestinations: DestinationItem[] = [
-  {
-    name: 'Goa',
-    region: 'North & South Goa',
-    country: 'India',
-    latitude: 15.2993,
-    longitude: 74.124,
-    meta: 'Coastal · 42 luxury villas',
-    image: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 42,
-  },
-  {
-    name: 'Udaipur',
-    region: 'Lake Pichola, Rajasthan',
-    country: 'India',
-    latitude: 24.5854,
-    longitude: 73.7125,
-    meta: 'Royal Heritage · 28 palaces & villas',
-    image: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 28,
-  },
-  {
-    name: 'Kerala Backwaters',
-    region: 'Alleppey & Kumarakom',
-    country: 'India',
-    latitude: 9.4981,
-    longitude: 76.3388,
-    meta: 'Waterside · 35 estate villas',
-    image: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 35,
-  },
-  {
-    name: 'Manali & Shimla',
-    region: 'Himachal Pradesh',
-    country: 'India',
-    latitude: 32.2432,
-    longitude: 77.1892,
-    meta: 'Himalayas · 24 mountain chalets',
-    image: 'https://images.pexels.com/photos/2670898/pexels-photo-2670898.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 24,
-  },
-  {
-    name: 'Jaipur',
-    region: 'Amer & Pink City',
-    country: 'India',
-    latitude: 26.9124,
-    longitude: 75.7873,
-    meta: 'Regal Rajasthan · 30 villas',
-    image: 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 30,
-  },
-  {
-    name: 'Alibaug',
-    region: 'Coastal Maharashtra',
-    country: 'India',
-    latitude: 18.6414,
-    longitude: 72.8722,
-    meta: 'Beachside · 18 private estates',
-    image: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 18,
-  },
-];
+export function buildMaharashtraDestinations(villas: Villa[]): DestinationItem[] {
+  return popularDestinations.flatMap((name) => {
+    const matches = villas.filter((villa) => isMaharashtraVilla(villa) && villa.region === name);
+    const villa = matches[0];
+    if (!villa) return [];
+    return [{ name, region: 'Maharashtra', country: 'India', latitude: villa.latitude,
+      longitude: villa.longitude, image: villa.image, villasCount: matches.length,
+      meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'villa' : 'villas'}` }];
+  });
+}
+
+export const initialDestinations: DestinationItem[] = buildMaharashtraDestinations(allVillas);
 
 const VILLAS_STORAGE_KEY = 'bookstay-custom-villas';
 const DESTINATIONS_STORAGE_KEY = 'bookstay-custom-destinations';
@@ -85,7 +35,10 @@ export function getEffectiveVillas(): Villa[] {
     if (custom) {
       const parsed = JSON.parse(custom);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return parsed.map((villa: Villa) => {
+          const current = allVillas.find((seed) => seed.id === villa.id);
+          return current && !isMaharashtraVilla(villa) ? current : villa;
+        });
       }
     }
   } catch (e) {
@@ -213,7 +166,9 @@ export function getEffectiveDestinations(): DestinationItem[] {
     if (custom) {
       const parsed = JSON.parse(custom);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return parsed.some((destination: DestinationItem) => destination.region.includes('Maharashtra'))
+          ? parsed.filter((destination: DestinationItem) => destination.region.includes('Maharashtra'))
+          : initialDestinations;
       }
     }
   } catch (e) {

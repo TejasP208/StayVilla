@@ -9,7 +9,6 @@ import {
   MapPin,
   FileText,
   Clock,
-  Sparkles,
   ExternalLink,
   ChevronRight,
   ShieldCheck,
@@ -44,8 +43,8 @@ const initialBookings: Booking[] = [
     id: 'b-1',
     reference: 'SV-849201',
     villaId: 'the-royal-pichola',
-    villaName: 'The Royal Pichola Villa',
-    villaLocation: 'Lake Pichola, Udaipur, Rajasthan',
+    villaName: 'Sahyadri Pool Villa',
+    villaLocation: 'Lonavala, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '18 Jun 2025',
     checkOut: '25 Jun 2025',
@@ -63,8 +62,8 @@ const initialBookings: Booking[] = [
     id: 'b-2',
     reference: 'SV-392011',
     villaId: 'villa-sol-de-goa',
-    villaName: 'Villa Sol De Goa',
-    villaLocation: 'Anjuna, North Goa',
+    villaName: 'Alibaug Palm Retreat',
+    villaLocation: 'Alibaug, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '10 Feb 2025',
     checkOut: '14 Feb 2025',
@@ -82,8 +81,8 @@ const initialBookings: Booking[] = [
     id: 'b-3',
     reference: 'SV-719302',
     villaId: 'kumarakom-waters-edge',
-    villaName: 'Kumarakom Waters Edge',
-    villaLocation: 'Vembanad Lake, Kerala',
+    villaName: 'Karjat Riverside Estate',
+    villaLocation: 'Karjat, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '05 Nov 2024',
     checkOut: '08 Nov 2024',
@@ -173,7 +172,7 @@ export default function MyBookingsPage() {
             : {
                 id: booking.villaId,
                 name: synced.villaName,
-                description: 'Luxury bespoke private villa stay in India.',
+                description: 'Private villa stay in Maharashtra.',
                 bedrooms: booking.rooms,
                 bathrooms: booking.rooms,
                 maxGuests: booking.guests,
@@ -199,7 +198,7 @@ export default function MyBookingsPage() {
           <div className="prop-nav-left">
             <Link href="/" className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>Back to Bookstay</span>
+              <span className="header-label-full">Back to Bookstay</span><span className="header-label-short">Home</span>
             </Link>
           </div>
 
@@ -215,7 +214,7 @@ export default function MyBookingsPage() {
               className="prop-action-btn"
             >
               <ShieldCheck size={16} color="#16a34a" />
-              <span>24/7 Concierge</span>
+              <span className="header-label-full">24/7 Concierge</span><span className="header-label-short">Help</span>
             </a>
           </div>
         </div>
@@ -229,7 +228,7 @@ export default function MyBookingsPage() {
             <span className="dash-modal-eyebrow">
               <CalendarCheck size={15} /> Verified Guest Account
             </span>
-            <h1 className="myb-title">My Bookings in India</h1>
+            <h1 className="myb-title">My Maharashtra Bookings</h1>
             <p className="myb-subtitle">
               Manage your reserved luxury stays, access official tax invoices, and connect with your Bookstay concierge.
             </p>
@@ -387,8 +386,8 @@ export default function MyBookingsPage() {
               <CalendarCheck size={48} className="empty-icon" />
               <h3>No {activeTab !== 'all' ? activeTab : ''} bookings found</h3>
               <p>You have not made any bookings under this category yet.</p>
-              <Link href="/#villas" className="prop-confirm-reservation-btn myb-explore-btn">
-                <Sparkles size={16} /> Explore Luxury Indian Villas
+              <Link href="/villas" className="prop-confirm-reservation-btn myb-explore-btn">
+                <MapPin size={16} /> Explore Maharashtra Villas
               </Link>
             </div>
           )}

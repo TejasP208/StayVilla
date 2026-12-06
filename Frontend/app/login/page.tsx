@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ShieldCheck,
-  Sparkles,
   Check,
   Phone,
   Star,
@@ -107,7 +106,7 @@ export default function LoginPage() {
           <div className="prop-nav-left">
             <Link href="/" className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>Back to Bookstay</span>
+              <span className="header-label-full">Back to Bookstay</span><span className="header-label-short">Home</span>
             </Link>
           </div>
 
@@ -116,9 +115,7 @@ export default function LoginPage() {
           </Link>
 
           <div className="prop-nav-right">
-            <span className="prop-verified-badge">
-              <ShieldCheck size={14} /> 256-Bit SSL Secured
-            </span>
+            <span className="prop-verified-badge" title="256-Bit SSL Secured"><ShieldCheck size={13} /><span className="header-label-full">256-Bit SSL Secured</span><span className="header-label-short">SSL secured</span></span>
           </div>
         </div>
       </header>
@@ -132,11 +129,11 @@ export default function LoginPage() {
           <div className="login-welcome-side">
             <div className="login-welcome-content">
               <span className="login-welcome-tag">
-                <Sparkles size={13} /> Connoisseur Club
+                <KeyRound size={13} /> Connoisseur Club
               </span>
               <h1>Welcome to <br />Bookstay</h1>
               <p>
-                India&apos;s most trusted luxury villa platform. Sign in to access handpicked royal estates, private chef experiences, and 24/7 dedicated concierge service.
+                Your Maharashtra villa getaway starts here. Sign in to save your favourite stays, manage bookings and plan time around the Sahyadris and Konkan coast.
               </p>
 
               <div className="login-welcome-perks">
@@ -146,7 +143,7 @@ export default function LoginPage() {
                   </div>
                   <div>
                     <strong>24/7 Dedicated Concierge</strong>
-                    <span>Personal butler &amp; travel planner on every trip</span>
+                    <span>Help with your villa and Maharashtra getaway</span>
                   </div>
                 </div>
 
@@ -172,8 +169,8 @@ export default function LoginPage() {
               </div>
 
               <div className="login-welcome-quote">
-                <p>&quot;The gold standard of luxury holiday living across India.&quot;</p>
-                <span>— Condé Nast Traveller India</span>
+                <p>Villa stays. Local discoveries. Maharashtra memories.</p>
+                <span>— The Bookstay way</span>
               </div>
             </div>
           </div>

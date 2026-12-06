@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  Images,
   Star,
   MapPin,
   BedDouble,
@@ -15,7 +16,6 @@ import {
   Check,
   Calendar as CalendarIcon,
   ShieldCheck,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   X,
@@ -33,7 +33,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   HelpCircle,
-  Sparkle,
 } from 'lucide-react';
 import {
   format,
@@ -54,6 +53,7 @@ import {
 } from 'date-fns';
 import { allVillas, getVillaById, formatINR, Villa } from '@/lib/villas';
 import { getEffectiveVillaById } from '@/lib/admin-store';
+import { maharashtraGuides } from '@/lib/maharashtra';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 // Helper icon component
@@ -68,7 +68,7 @@ function AmenityIcon({ name }: { name: string }) {
     case 'ShieldCheck':
       return <ShieldCheck size={20} />;
     case 'Sparkles':
-      return <Sparkles size={20} />;
+      return <Compass size={20} />;
     case 'Car':
       return <Car size={20} />;
     case 'Coffee':
@@ -82,7 +82,7 @@ function AmenityIcon({ name }: { name: string }) {
     case 'Compass':
       return <Compass size={20} />;
     default:
-      return <Sparkles size={20} />;
+      return <Compass size={20} />;
   }
 }
 
@@ -307,7 +307,7 @@ export default function PropertyDetailPage() {
       <header className="prop-navbar">
         <div className="prop-navbar-inner">
           <div className="prop-nav-left">
-            <Link href="/#villas" className="prop-back-link">
+            <Link href="/villas" className="prop-back-link">
               <ArrowLeft size={16} />
               <span>All Villas</span>
             </Link>
@@ -415,7 +415,7 @@ export default function PropertyDetailPage() {
               setIsGalleryOpen(true);
             }}
           >
-            <Sparkles size={15} /> Show all {galleryList.length} photos
+            <Images size={15} /> Show all {galleryList.length} photos
           </button>
         </section>
 
@@ -455,7 +455,7 @@ export default function PropertyDetailPage() {
                 <div className="highlights-grid">
                   {villa.highlights.map((hl, i) => (
                     <div key={i} className="highlight-pill">
-                      <Sparkle size={16} className="hl-star" />
+                      <CheckCircle2 size={16} className="highlight-check" />
                       <span>{hl}</span>
                     </div>
                   ))}
@@ -470,6 +470,15 @@ export default function PropertyDetailPage() {
                 {villa.longDescription || villa.description}
               </p>
             </div>
+
+            {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
+              <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
+                <h2 className="section-title">Explore around {guide.name}</h2>
+                <p className="prop-description-text">{guide.description}</p>
+                <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
+                <a className="text-link" href={guide.source} target="_blank" rel="noopener noreferrer">Maharashtra Tourism guide <ChevronRight size={15} /></a>
+              </section>
+            ))}
 
             {/* Luxury Amenities */}
             <div className="prop-section-box">
@@ -1038,7 +1047,7 @@ export default function PropertyDetailPage() {
               </div>
 
               <p className="concierge-note">
-                <Sparkle size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in with private arrival arrangements and local airport transfers.
+                <CalendarCheck size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in with private arrival arrangements and local airport transfers.
               </p>
 
               <div className="success-actions-row">
@@ -1049,7 +1058,7 @@ export default function PropertyDetailPage() {
                 >
                   <FileText size={16} /> View Tax Invoice &amp; Details
                 </Link>
-                <Link href="/#villas" className="modal-outline-btn">
+                <Link href="/villas" className="modal-outline-btn">
                   Back to All Villas
                 </Link>
               </div>

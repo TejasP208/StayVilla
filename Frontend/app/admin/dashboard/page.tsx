@@ -15,7 +15,6 @@ import {
   AlertCircle,
   ExternalLink,
   LogOut,
-  Sparkles,
   ShieldCheck,
   Star,
   Users,
@@ -1238,7 +1237,7 @@ export default function AdminDashboardPage() {
                     required
                     value={villaFormData.name || ''}
                     onChange={(e) => setVillaFormData({ ...villaFormData, name: e.target.value })}
-                    placeholder="e.g. The Royal Pichola Villa"
+                    placeholder="e.g. Sahyadri Pool Villa"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>
@@ -1252,7 +1251,7 @@ export default function AdminDashboardPage() {
                     required
                     value={villaFormData.location || ''}
                     onChange={(e) => setVillaFormData({ ...villaFormData, location: e.target.value })}
-                    placeholder="e.g. Lake Pichola, Udaipur, Rajasthan"
+                    placeholder="e.g. Lonavala, Maharashtra"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>
@@ -1265,7 +1264,7 @@ export default function AdminDashboardPage() {
                     type="text"
                     value={villaFormData.region || ''}
                     onChange={(e) => setVillaFormData({ ...villaFormData, region: e.target.value })}
-                    placeholder="e.g. Udaipur"
+                    placeholder="e.g. Lonavala"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>
@@ -1773,7 +1772,7 @@ export default function AdminDashboardPage() {
                     required
                     value={destFormData.name || ''}
                     onChange={(e) => setDestFormData({ ...destFormData, name: e.target.value })}
-                    placeholder="e.g. Goa, Udaipur, Coorg"
+                    placeholder="e.g. Lonavala, Alibaug, Karjat"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>
@@ -1787,7 +1786,7 @@ export default function AdminDashboardPage() {
                     required
                     value={destFormData.region || ''}
                     onChange={(e) => setDestFormData({ ...destFormData, region: e.target.value })}
-                    placeholder="e.g. North & South Goa"
+                    placeholder="e.g. Konkan coast, Maharashtra"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>

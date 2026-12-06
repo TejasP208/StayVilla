@@ -10,15 +10,12 @@ import {
   User,
   Mail,
   Phone,
-  Building2,
-  FileCheck2,
   Calendar,
   Users,
   Utensils,
   Coffee,
   CheckCircle2,
   CreditCard,
-  Sparkles,
   MapPin,
   Star,
   Check,
@@ -63,9 +60,6 @@ export default function CheckoutPage() {
   const [lastName, setLastName] = useState('Mehta');
   const [email, setEmail] = useState('aarav.mehta@bookstay.in');
   const [phone, setPhone] = useState('+91 91679 14640');
-  const [hasGst, setHasGst] = useState(false);
-  const [gstNumber, setGstNumber] = useState('');
-  const [companyName, setCompanyName] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
 
   // Payment Processing State
@@ -148,7 +142,7 @@ export default function CheckoutPage() {
       reference: refCode,
       villaId: villa?.id || villaId,
       villaName: villa?.name || 'Luxury Estate',
-      villaLocation: villa?.location || 'India',
+      villaLocation: villa?.location || 'Maharashtra',
       villaImage: villa?.image || '',
       checkIn: bookingCheckIn,
       checkOut: bookingCheckOut,
@@ -162,9 +156,6 @@ export default function CheckoutPage() {
       guestName: fullName,
       guestEmail: email,
       guestPhone: phone,
-      hasGst: hasGst && !!gstNumber,
-      gstNumber: hasGst ? gstNumber.toUpperCase() : undefined,
-      companyName: hasGst ? companyName : undefined,
       specialRequests: specialRequests || undefined,
       totalPrice,
       currency: villa?.currency || '₹',
@@ -228,7 +219,7 @@ export default function CheckoutPage() {
           <div className="prop-nav-left">
             <Link href={`/property/${villaId}`} className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>Back to Property</span>
+              <span className="header-label-full">Back to Property</span><span className="header-label-short">Property</span>
             </Link>
           </div>
 
@@ -237,9 +228,7 @@ export default function CheckoutPage() {
           </Link>
 
           <div className="prop-nav-right">
-            <span className="prop-verified-badge">
-              <ShieldCheck size={14} /> 256-Bit SSL Encrypted
-            </span>
+            <span className="prop-verified-badge" title="256-Bit SSL Encrypted"><ShieldCheck size={13} /><span className="header-label-full">256-Bit SSL Encrypted</span><span className="header-label-short">SSL secured</span></span>
           </div>
         </div>
       </header>
@@ -330,74 +319,16 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* 2. OPTIONAL GST TAX INVOICE CARD */}
+                {/* 2. SPECIAL REQUESTS */}
                 <div className="checkout-card">
                   <div className="checkout-card-header">
                     <span className="checkout-step-badge">Step 2</span>
-                    <h2>GST Invoicing Details (Optional)</h2>
-                  </div>
-
-                  <div className="gst-checkbox-row">
-                    <label className="gst-custom-label">
-                      <input
-                        type="checkbox"
-                        checked={hasGst}
-                        onChange={(e) => setHasGst(e.target.checked)}
-                        className="gst-checkbox-input"
-                      />
-                      <span className="gst-checkbox-text">
-                        <strong>I have a GST number</strong>
-                        <small>Check this to receive a B2B tax invoice with input tax credit</small>
-                      </span>
-                    </label>
-                  </div>
-
-                  {hasGst && (
-                    <div className="gst-inputs-drawer">
-                      <div className="checkout-fields-grid">
-                        <div className="checkout-field">
-                          <label>15-Digit GSTIN Number <span className="req">*</span></label>
-                          <div className="input-with-icon">
-                            <FileCheck2 size={16} className="input-icon" />
-                            <input
-                              type="text"
-                              placeholder="e.g. 27AAAAA0000A1Z5"
-                              value={gstNumber}
-                              onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
-                              required={hasGst}
-                              maxLength={15}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="checkout-field">
-                          <label>Registered Company / Business Name <span className="req">*</span></label>
-                          <div className="input-with-icon">
-                            <Building2 size={16} className="input-icon" />
-                            <input
-                              type="text"
-                              placeholder="e.g. Mehta Hospitality Pvt Ltd"
-                              value={companyName}
-                              onChange={(e) => setCompanyName(e.target.value)}
-                              required={hasGst}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. SPECIAL REQUESTS */}
-                <div className="checkout-card">
-                  <div className="checkout-card-header">
-                    <span className="checkout-step-badge">Step 3</span>
-                    <h2>Special Requests &amp; Arrival Notes(Optional)</h2>
+                    <h2>Special Requests &amp; Arrival Notes (Optional)</h2>
                   </div>
 
                   <div className="checkout-field">
                     <textarea
-                      placeholder="e.g. Dietary preferences, early arrival shikara transfer request, or occasion celebration…"
+                      placeholder="e.g. Dietary preferences, arrival time or a special occasion…"
                       rows={3}
                       value={specialRequests}
                       onChange={(e) => setSpecialRequests(e.target.value)}
@@ -406,7 +337,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* 4. FINAL PAY ACTION */}
+                {/* 3. FINAL PAY ACTION */}
                 <div className="checkout-pay-action-box">
                   <div className="pay-security-notice">
                     <Lock size={15} className="text-forest" />
@@ -448,11 +379,11 @@ export default function CheckoutPage() {
                 )}
                 <div>
                   <span className="summary-tag">
-                    <Sparkles size={12} /> Confirmed Stay
+                    <CheckCircle2 size={12} /> Confirmed Stay
                   </span>
                   <h3>{villa?.name || 'Bookstay Sanctuary'}</h3>
                   <p className="summary-location">
-                    <MapPin size={13} /> {villa?.location || 'India'}
+                    <MapPin size={13} /> {villa?.location || 'Maharashtra'}
                   </p>
                   <div className="summary-rating">
                     <Star size={13} fill="currentColor" /> {villa?.rating || '4.95'} ({villa?.reviewsCount || 42} reviews)

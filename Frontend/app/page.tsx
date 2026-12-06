@@ -10,23 +10,18 @@ import {
   ChevronRight,
   Download,
   FileText,
-  Heart,
   MapPin,
   Menu,
   Minus,
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
   Users,
   X,
   Calendar as CalendarIcon,
-  SlidersHorizontal,
   BedDouble,
   Bath,
-  RotateCcw,
-  Sparkle,
   LocateFixed,
   Loader2,
   AlertCircle,
@@ -62,9 +57,14 @@ import {
   isWithinInterval,
 } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { allVillas, Villa, formatINR, getVillaById } from '@/lib/villas';
-import { getEffectiveVillas, getEffectiveDestinations, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import Link from 'next/link';
+import { allVillas, Villa, formatINR, getVillaById, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
+import { initialDestinations, buildMaharashtraDestinations, getEffectiveVillas, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { searchParams, searchValidation, VillaSearch } from '@/lib/villa-search';
+import { maharashtraGuides } from '@/lib/maharashtra';
 import { BookstayLogo } from '@/components/BookstayLogo';
+import { ScrollEffects } from '@/components/ScrollEffects';
+import { PoolRipples } from '@/components/PoolRipples';
 
 const heroImage = '/Villa_img.avif';
 
@@ -109,83 +109,17 @@ interface UserProfile {
   completedStays: number;
 }
 
-const destinationsData: Destination[] = [
-  {
-    name: 'Goa',
-    region: 'North & South Goa',
-    country: 'India',
-    latitude: 15.2993,
-    longitude: 74.124,
-    meta: 'Coastal · 42 luxury villas',
-    image: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 42,
-  },
-  {
-    name: 'Udaipur',
-    region: 'Lake Pichola, Rajasthan',
-    country: 'India',
-    latitude: 24.5854,
-    longitude: 73.7125,
-    meta: 'Royal Heritage · 28 palaces & villas',
-    image: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 28,
-  },
-  {
-    name: 'Kerala Backwaters',
-    region: 'Alleppey & Kumarakom',
-    country: 'India',
-    latitude: 9.4981,
-    longitude: 76.3388,
-    meta: 'Waterside · 35 estate villas',
-    image: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 35,
-  },
-  {
-    name: 'Manali & Shimla',
-    region: 'Himachal Pradesh',
-    country: 'India',
-    latitude: 32.2432,
-    longitude: 77.1892,
-    meta: 'Himalayas · 24 mountain chalets',
-    image: 'https://images.pexels.com/photos/2670898/pexels-photo-2670898.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 24,
-  },
-  {
-    name: 'Jaipur',
-    region: 'Amer & Pink City',
-    country: 'India',
-    latitude: 26.9124,
-    longitude: 75.7873,
-    meta: 'Regal Rajasthan · 30 villas',
-    image: 'https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 30,
-  },
-  {
-    name: 'Coorg',
-    region: 'Western Ghats, Karnataka',
-    country: 'India',
-    latitude: 12.3375,
-    longitude: 75.8069,
-    meta: 'Plantation · 22 coffee estates',
-    image: 'https://images.pexels.com/photos/4482064/pexels-photo-4482064.jpeg?auto=compress&cs=tinysrgb&w=900',
-    villasCount: 22,
-  },
-];
+const destinationsData: Destination[] = initialDestinations;
 
 
-const initialVillaImages = [
-  'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=1000',
-  'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=1000',
-  'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=1000',
-];
 
 const initialBookings: Booking[] = [
   {
     id: 'b-1',
     reference: 'SV-849201',
     villaId: 'the-royal-pichola',
-    villaName: 'The Royal Pichola Villa',
-    villaLocation: 'Lake Pichola, Udaipur, Rajasthan',
+    villaName: 'Sahyadri Pool Villa',
+    villaLocation: 'Lonavala, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '18 Jun 2025',
     checkOut: '25 Jun 2025',
@@ -203,8 +137,8 @@ const initialBookings: Booking[] = [
     id: 'b-2',
     reference: 'SV-719382',
     villaId: 'villa-sol-de-goa',
-    villaName: 'Villa Sol De Goa',
-    villaLocation: 'Anjuna, North Goa',
+    villaName: 'Alibaug Palm Retreat',
+    villaLocation: 'Alibaug, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '10 Oct 2025',
     checkOut: '18 Oct 2025',
@@ -222,8 +156,8 @@ const initialBookings: Booking[] = [
     id: 'b-3',
     reference: 'SV-392019',
     villaId: 'kumarakom-waters-edge',
-    villaName: 'Kumarakom Waters Edge',
-    villaLocation: 'Vembanad Lake, Kerala',
+    villaName: 'Karjat Riverside Estate',
+    villaLocation: 'Karjat, Maharashtra',
     villaImage: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=800',
     checkIn: '12 Jan 2024',
     checkOut: '19 Jan 2024',
@@ -278,7 +212,7 @@ export default function Home() {
   const [viewProfileOpen, setViewProfileOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [activeBookingsTab, setActiveBookingsTab] = useState<'all' | 'upcoming' | 'past'>('all');
-  const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const [activeSightseeing, setActiveSightseeing] = useState(0);
 
   // Profile Edit State
   const [profileForm, setProfileForm] = useState<UserProfile>({ ...userProfile });
@@ -312,43 +246,12 @@ export default function Home() {
   const [roomsCount, setRoomsCount] = useState(1);
   const [guestsOpen, setGuestsOpen] = useState(false);
 
-  // Saved / active search filters state
-  const [activeFilters, setActiveFilters] = useState<{
-    location: string;
-    checkIn: Date | null;
-    checkOut: Date | null;
-    adults: number;
-    children: number;
-    infants: number;
-    rooms: number;
-  }>({
-    location: '',
-    checkIn: defaultCheckIn,
-    checkOut: defaultCheckOut,
-    adults: 2,
-    children: 0,
-    infants: 0,
-    rooms: 1,
-  });
-
   // UI interaction state
   const [searchSent, setSearchSent] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [savedVillas, setSavedVillas] = useState<Record<string, boolean>>({});
   const [selectedVillaForBooking, setSelectedVillaForBooking] = useState<Villa | null>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [lastCreatedBookingRef, setLastCreatedBookingRef] = useState<string>('');
-
-  // Navigate directly to dedicated property view page
-  const handleOpenProperty = (villaId: string) => {
-    const q = new URLSearchParams();
-    if (checkIn) q.set('checkIn', checkIn.toISOString());
-    if (checkOut) q.set('checkOut', checkOut.toISOString());
-    q.set('adults', adults.toString());
-    q.set('children', childrenCount.toString());
-    q.set('rooms', roomsCount.toString());
-    router.push(`/property/${villaId}?${q.toString()}`);
-  };
 
   // Login Form state
   const [loginEmail, setLoginEmail] = useState('aarav.mehta@bookstay.in');
@@ -390,7 +293,7 @@ export default function Home() {
     const loadDynamicData = () => {
       const effVillas = getEffectiveVillas();
       setVillasData(effVillas);
-      setActiveDestinations(getEffectiveDestinations());
+      setActiveDestinations(buildMaharashtraDestinations(effVillas));
 
       // Sync bookings with effective villas
       try {
@@ -458,32 +361,6 @@ export default function Home() {
     );
   }, [locationQuery, activeDestinations]);
 
-  // Filter villas based on active search criteria
-  const filteredVillas = useMemo(() => {
-    return villasData.filter((villa) => {
-      if (activeFilters.location.trim()) {
-        const query = activeFilters.location.toLowerCase();
-        const matchesLocation =
-          villa.location.toLowerCase().includes(query) ||
-          villa.region.toLowerCase().includes(query) ||
-          villa.country.toLowerCase().includes(query) ||
-          villa.name.toLowerCase().includes(query);
-        if (!matchesLocation) return false;
-      }
-
-      const totalFilterGuests = activeFilters.adults + activeFilters.children;
-      if (totalFilterGuests > 0 && villa.maxGuests < totalFilterGuests) {
-        return false;
-      }
-
-      if (activeFilters.rooms > 0 && villa.bedrooms < activeFilters.rooms) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [activeFilters, villasData]);
-
   // Filter Bookings for My Bookings Modal
   const displayedBookings = useMemo(() => {
     if (activeBookingsTab === 'upcoming') {
@@ -495,39 +372,28 @@ export default function Home() {
     return bookings;
   }, [bookings, activeBookingsTab]);
 
-  // Handle Search Submission
-  const submitSearch = useCallback(
-    (overrideLocation?: string) => {
-      const loc = overrideLocation !== undefined ? overrideLocation : locationQuery;
-      setActiveFilters({
-        location: loc,
-        checkIn,
-        checkOut,
-        adults,
-        children: childrenCount,
-        infants: infantsCount,
-        rooms: roomsCount,
-      });
-
-      setLocationOpen(false);
-      setCalendarOpen(false);
-      setGuestsOpen(false);
-
-      setSearchSent(true);
-      setToastMessage(loc ? `Searching luxury villas in ${loc}` : 'Updated search filters');
-
-      setTimeout(() => {
-        setSearchSent(false);
-        setToastMessage(null);
-      }, 3200);
-
-      const villasEl = document.getElementById('villas');
-      if (villasEl) {
-        villasEl.scrollIntoView({ behavior: 'smooth' });
-      }
-    },
-    [locationQuery, checkIn, checkOut, adults, childrenCount, infantsCount, roomsCount]
-  );
+  // Search results use a dedicated route.
+  const searchSelection = useMemo<VillaSearch>(() => ({
+    location: locationQuery.trim(), checkIn: checkIn ? format(checkIn, 'yyyy-MM-dd') : '',
+    checkOut: checkOut ? format(checkOut, 'yyyy-MM-dd') : '', adults, children: childrenCount,
+    infants: infantsCount, rooms: roomsCount,
+  }), [locationQuery, checkIn, checkOut, adults, childrenCount, infantsCount, roomsCount]);
+  const resultsHref = '/search?' + searchParams(searchSelection).toString();
+  const validateSearch = useCallback((selection: VillaSearch) => {
+    const error = searchValidation(selection);
+    if (error) {
+      setToastMessage(error); setSearchSent(true);
+      setTimeout(() => setSearchSent(false), 4000);
+      return false;
+    }
+    setLocationOpen(false); setCalendarOpen(false); setGuestsOpen(false);
+    return true;
+  }, []);
+  const submitSearch = useCallback((overrideLocation?: string) => {
+    const selection = { ...searchSelection, location: overrideLocation ?? searchSelection.location };
+    if (!validateSearch(selection)) return;
+    router.push('/search?' + searchParams(selection).toString());
+  }, [searchSelection, validateSearch, router]);
 
   // GEOLOCATION: Enable Location Handler
   const handleEnableLocation = () => {
@@ -581,7 +447,7 @@ export default function Home() {
         setSearchSent(true);
         setTimeout(() => setSearchSent(false), 3000);
 
-        submitSearch(detectedCity);
+        // Wait for Search before navigating to results.
       },
       (error) => {
         setIsLocating(false);
@@ -590,7 +456,7 @@ export default function Home() {
             setLocationError('Location permission denied. Please allow location access in your browser or pick a destination.');
             break;
           case error.POSITION_UNAVAILABLE:
-            setLocationError('Location position is unavailable. Please select an Indian destination manually.');
+            setLocationError('Location position is unavailable. Please select a Maharashtra destination manually.');
             break;
           case error.TIMEOUT:
             setLocationError('Location request timed out. Please try again.');
@@ -672,32 +538,6 @@ export default function Home() {
     return text;
   }, [adults, childrenCount, roomsCount]);
 
-  // Reset all filters
-  const resetAllFilters = () => {
-    setLocationQuery('');
-    setDetectedLocationName(null);
-    setCheckIn(defaultCheckIn);
-    setCheckOut(defaultCheckOut);
-    setAdults(2);
-    setChildrenCount(0);
-    setInfantsCount(0);
-    setRoomsCount(1);
-    setActiveFilters({
-      location: '',
-      checkIn: defaultCheckIn,
-      checkOut: defaultCheckOut,
-      adults: 2,
-      children: 0,
-      infants: 0,
-      rooms: 1,
-    });
-  };
-
-  // Toggle favorite
-  const toggleSaveVilla = (id: string) => {
-    setSavedVillas((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   // Handle Logout
   const handleLogout = () => {
     setIsLoggedIn(false);
@@ -760,7 +600,7 @@ export default function Home() {
     } catch (err) {
       console.error('Failed to save booking to localStorage', err);
     }
-    window.open(`/booking/${b.id}`, '_blank');
+    router.push(`/booking/${b.id}`);
   };
 
   // Confirm Reservation and add to Bookings
@@ -806,9 +646,11 @@ export default function Home() {
 
   return (
     <main className="site-shell">
+      <ScrollEffects />
       {/* HERO SECTION */}
       <section className="hero" style={{ backgroundImage: `url(${heroImage})` }}>
         <div className="hero-overlay" />
+        <PoolRipples src={heroImage} />
 
         {/* Navigation */}
         <header className="nav-wrap">
@@ -817,14 +659,15 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <a href="#villas">Villas</a>
+            <Link className="featured-nav-link" href="/villas">Featured Villas</Link>
             <a href="#destinations">Destinations</a>
-            <a href="#experiences">Experiences</a>
-            <a href="#about">About</a>
+            <Link href="/sightseeing">Sightseeing</Link>
+            <Link href="/about">About</Link>
             <a href="#contact">Contact</a>
           </nav>
 
           <div className="nav-actions" ref={profileMenuRef}>
+            <Link className="mobile-featured-villas-link" href="/villas">Featured Villas</Link>
             {isLoggedIn ? (
               <>
                 <button
@@ -885,7 +728,9 @@ export default function Home() {
 
             <button
               className="mobile-menu-button"
-              aria-label="Toggle menu"
+              aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
               onClick={() => setMobileOpen(!mobileOpen)}
             >
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -894,19 +739,24 @@ export default function Home() {
         </header>
 
         {mobileOpen && (
-          <nav className="mobile-nav">
-            <a href="#villas" onClick={() => setMobileOpen(false)}>
-              Villas
-            </a>
+          <nav className="mobile-nav" id="mobile-navigation" aria-label="Mobile navigation" onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setMobileOpen(false);
+              document.querySelector<HTMLButtonElement>('.mobile-menu-button')?.focus();
+            }
+          }}>
+            <Link className="featured-nav-link" href="/villas" onClick={() => setMobileOpen(false)}>
+              Featured Villas
+            </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
             </a>
-            <a href="#experiences" onClick={() => setMobileOpen(false)}>
-              Experiences
-            </a>
-            <a href="#about" onClick={() => setMobileOpen(false)}>
+            <Link href="/sightseeing" onClick={() => setMobileOpen(false)}>
+              Sightseeing
+            </Link>
+            <Link href="/about" onClick={() => setMobileOpen(false)}>
               About
-            </a>
+            </Link>
             {isLoggedIn ? (
               <>
                 <button
@@ -950,13 +800,13 @@ export default function Home() {
 
         <div className="hero-content" id="top">
           <p className="eyebrow light-eyebrow">
-            <span />Curated stays, unforgettable places<span />
+            <span />Explore Maharashtra, stay a little longer<span />
           </p>
           <h1>
-            India&apos;s Finest<br />
-            <em>Luxury Villas.</em>
+            Maharashtra<br />
+            <em>Villa Getaways.</em>
           </h1>
-          <p className="hero-subtitle">Exceptional villas in India's most beautiful corners</p>
+          <p className="hero-subtitle">Villa stays, Sahyadri views and Konkan escapes</p>
         </div>
 
         {/* SEARCH BAR CONTAINER */}
@@ -1021,12 +871,12 @@ export default function Home() {
                     </div>
                     <div className="location-action-text">
                       <strong>
-                        {isLocating ? 'Detecting your location in India...' : 'Enable Current Location'}
+                        {isLocating ? 'Finding your nearest Maharashtra getaway...' : 'Enable Current Location'}
                       </strong>
                       <span>
                         {isLocating
-                          ? 'Finding nearest luxury villas across India'
-                          : 'Use GPS to find exceptional Indian stays near you'}
+                          ? 'Finding nearby villas in Maharashtra'
+                          : 'Find a Maharashtra villa getaway near you'}
                       </span>
                     </div>
                     {!isLocating && <span className="location-badge">Detect</span>}
@@ -1048,7 +898,7 @@ export default function Home() {
                 </div>
 
                 <div className="popover-header">
-                  <span>Popular Indian Destinations</span>
+                  <span>Maharashtra destinations</span>
                   {locationQuery && (
                     <button
                       type="button"
@@ -1074,8 +924,8 @@ export default function Home() {
                       <Compass size={16} />
                     </div>
                     <div className="dest-info">
-                      <strong>All Destinations in India</strong>
-                      <span>Browse all curated Bookstay properties in India</span>
+                      <strong>All Maharashtra destinations</strong>
+                      <span>Browse villa stays across Maharashtra</span>
                     </div>
                   </button>
 
@@ -1100,7 +950,7 @@ export default function Home() {
                     ))
                   ) : (
                     <div className="no-destinations-found">
-                      <p>No Indian destinations found matching &quot;{locationQuery}&quot;</p>
+                      <p>No Maharashtra destinations found matching &quot;{locationQuery}&quot;</p>
                       <button
                         type="button"
                         className="preset-btn"
@@ -1431,15 +1281,12 @@ export default function Home() {
             )}
           </div>
 
-          {/* SEARCH BUTTON */}
-          <button
-            type="button"
-            className="search-button"
-            onClick={() => submitSearch()}
-          >
-            <Search size={18} />
-            <span>Search</span>
-          </button>
+          {/* Navigate to the results route with the selected travel details. */}
+          <Link className="search-button" href={resultsHref}
+            aria-label="Search villas"
+            onClick={(event) => { if (!validateSearch(searchSelection)) event.preventDefault(); }}>
+            <Search size={18} /><span>Search</span>
+          </Link>
         </div>
 
         {/* TOAST FEEDBACK */}
@@ -1450,250 +1297,59 @@ export default function Home() {
           </div>
         )}
 
-        <div className="hero-foot">
-          <span>Scroll to explore luxury stays</span>
-          <span className="scroll-line" />
-        </div>
+        <nav className="popular-destinations" aria-label="Popular destinations">
+          <p>Popular destinations</p>
+          <div className="popular-destination-list">
+            {popularDestinations.filter((destination) => villasData.some((villa) =>
+              isMaharashtraVilla(villa) && villa.region === destination
+            )).map((destination) => (
+              <button
+                key={destination}
+                type="button"
+                aria-label={`Search villas in ${destination}`}
+                onClick={(event) => handleDestinationCardClick(event, destination)}
+              >
+                {destination}
+              </button>
+            ))}
+          </div>
+        </nav>
       </section>
 
       {/* INTRO SECTION */}
       <section className="intro-section section-pad" id="about">
         <div className="intro-copy">
-          <p className="eyebrow">The Bookstay Indian Standard</p>
+          <p className="eyebrow">Your Maharashtra getaway starts here</p>
           <h2>
-            More than a place to stay <em>stay.</em>
+            Stay close to <em>discovery.</em>
           </h2>
         </div>
         <div className="intro-text">
           <p>
-            From centuries-old Rajasthani villas and serene Kerala backwater sanctuaries to mist-shrouded Himalayan chalets,
-            each Bookstay property across India is handpicked for soul-stirring architecture and warm Indian hospitality.
+            From Lonavala and Karjat to Alibaug, Mahabaleshwar and Igatpuri, discover villa stays for exploring Maharashtra’s hill stations, historic forts and Konkan coast. Settle into your own space, then head out to see more.
           </p>
-          <a className="text-link" href="#villas">
+          <Link className="text-link" href="/about">
             Discover our story <ArrowRight size={16} />
-          </a>
+          </Link>
         </div>
-      </section>
-
-      {/* VILLAS SECTION */}
-      <section className="section-pad villas-section" id="villas">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">A little extraordinary</p>
-            <h2>
-              Featured <em>villas</em>
-            </h2>
-          </div>
-          <div className="heading-actions">
-            <span className="villas-count-badge">
-              {filteredVillas.length} {filteredVillas.length === 1 ? 'villa' : 'villas'} available in India
-            </span>
-          </div>
-        </div>
-
-        {/* ACTIVE SEARCH FILTER PILLS */}
-        {(activeFilters.location ||
-          nights > 0 ||
-          activeFilters.adults + activeFilters.children !== 2 ||
-          activeFilters.rooms !== 1) && (
-            <div className="active-filters-bar">
-              <div className="filters-label">
-                <SlidersHorizontal size={14} />
-                <span>Active filters:</span>
-              </div>
-              <div className="filter-chips">
-                {activeFilters.location && (
-                  <span className="filter-chip">
-                    <MapPin size={12} /> {activeFilters.location}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLocationQuery('');
-                        setDetectedLocationName(null);
-                        setActiveFilters((prev) => ({ ...prev, location: '' }));
-                      }}
-                      title="Remove location filter"
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                )}
-
-                {activeFilters.checkIn && activeFilters.checkOut && nights > 0 && (
-                  <span className="filter-chip">
-                    <CalendarIcon size={12} /> {format(activeFilters.checkIn, 'dd MMM')} –{' '}
-                    {format(activeFilters.checkOut, 'dd MMM')} ({nights} {nights === 1 ? 'night' : 'nights'})
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCheckIn(null);
-                        setCheckOut(null);
-                        setActiveFilters((prev) => ({ ...prev, checkIn: null, checkOut: null }));
-                      }}
-                      title="Remove date filter"
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                )}
-
-                {(activeFilters.adults + activeFilters.children !== 2 || activeFilters.rooms !== 1) && (
-                  <span className="filter-chip">
-                    <Users size={12} /> {activeFilters.adults + activeFilters.children} guests ·{' '}
-                    {activeFilters.rooms} {activeFilters.rooms === 1 ? 'room' : 'rooms'}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAdults(2);
-                        setChildrenCount(0);
-                        setRoomsCount(1);
-                        setActiveFilters((prev) => ({
-                          ...prev,
-                          adults: 2,
-                          children: 0,
-                          rooms: 1,
-                        }));
-                      }}
-                      title="Reset guest filter"
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                )}
-
-                <button type="button" className="reset-filters-btn" onClick={resetAllFilters}>
-                  <RotateCcw size={13} /> Reset all
-                </button>
-              </div>
-            </div>
-          )}
-
-        {/* VILLAS GRID OR EMPTY STATE */}
-        {filteredVillas.length > 0 ? (
-          <div className="villa-grid">
-            {filteredVillas.map((villa) => {
-              const isSaved = savedVillas[villa.id];
-              const totalStayPrice = nights > 0 ? villa.pricePerNight * nights : null;
-
-              return (
-                <article className="villa-card" key={villa.id}>
-                  <div className="villa-image-wrap" onClick={() => handleOpenProperty(villa.id)}>
-                    <img src={villa.image} alt={`${villa.name} exterior`} />
-                    <span className="villa-tag">{villa.tag}</span>
-                    <button
-                      type="button"
-                      className={`heart-button ${isSaved ? 'heart-saved' : ''}`}
-                      aria-label={`Save ${villa.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSaveVilla(villa.id);
-                      }}
-                    >
-                      <Heart size={18} fill={isSaved ? '#c8a46a' : 'none'} />
-                    </button>
-                    <div className="villa-image-hover-overlay">
-                      <span>View details & reserve</span>
-                    </div>
-                  </div>
-
-                  <div className="villa-info">
-                    <div>
-                      <h3 onClick={() => handleOpenProperty(villa.id)} className="villa-title-clickable">
-                        {villa.name}
-                      </h3>
-                      <p>
-                        <MapPin size={14} /> {villa.location}
-                      </p>
-                    </div>
-                    <div className="rating">
-                      <Star size={14} fill="currentColor" /> {villa.rating}
-                      <span className="reviews-count">({villa.reviewsCount})</span>
-                    </div>
-                  </div>
-
-                  <div className="villa-features">
-                    <span>
-                      <BedDouble size={13} /> {villa.bedrooms} bedrooms
-                    </span>
-                    <span>
-                      <Users size={13} /> Up to {villa.maxGuests} guests
-                    </span>
-                    <span>
-                      <Bath size={13} /> {villa.bathrooms} baths
-                    </span>
-                  </div>
-
-                  <div className="villa-meta">
-                    <div className="pricing-block">
-                      <div className="rate-per-night">
-                        <strong>
-                          {villa.currency}
-                          {formatINR(villa.pricePerNight)}
-                        </strong>{' '}
-                        <span>/ night</span>
-                      </div>
-                      {totalStayPrice !== null && (
-                        <span className="total-calc-badge">
-                          {villa.currency}
-                          {formatINR(totalStayPrice)} total ({nights}n)
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="reserve-card-btn"
-                      onClick={() => handleOpenProperty(villa.id)}
-                    >
-                      Reserve
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="no-villas-empty">
-            <div className="empty-icon-wrap">
-              <MapPin size={32} />
-            </div>
-            <h3>No villas match your current search in India</h3>
-            <p>
-              We couldn&apos;t find any available properties in &quot;{activeFilters.location}&quot; for{' '}
-              {activeFilters.adults + activeFilters.children} guests and {activeFilters.rooms} rooms.
-            </p>
-            <div className="empty-actions">
-              <button type="button" className="outline-link" onClick={resetAllFilters}>
-                <RotateCcw size={15} /> Clear filters & show all Indian villas
-              </button>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* DESTINATIONS SECTION */}
       <section className="destination-section section-pad" id="destinations">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Go somewhere extraordinary in India</p>
+            <p className="eyebrow">Go somewhere extraordinary in Maharashtra</p>
             <h2>
               Popular <em>destinations</em>
             </h2>
           </div>
-          <div className="arrow-buttons">
-            <button aria-label="Previous destinations">
-              <ChevronLeft size={18} />
-            </button>
-            <button aria-label="Next destinations">
-              <ChevronRight size={18} />
-            </button>
-          </div>
         </div>
 
         <div className="destination-grid">
-          {activeDestinations.slice(0, 3).map((destination) => (
-            <a
+          {activeDestinations.map((destination) => (
+            <Link
               className="destination-card"
-              href="#villas"
+              href={'/search?' + searchParams({ ...searchSelection, location: destination.name }).toString()}
               key={destination.name}
               onClick={(e) => handleDestinationCardClick(e, destination.name)}
             >
@@ -1703,7 +1359,7 @@ export default function Home() {
                 <h3>{destination.name}</h3>
                 <ArrowRight size={19} />
               </div>
-            </a>
+            </Link>
           ))}
         </div>
       </section>
@@ -1711,76 +1367,65 @@ export default function Home() {
       {/* TRUST / EXPERIENCES SECTION */}
       <section className="trust-section section-pad" id="experiences">
         <div className="trust-intro">
-          <p className="eyebrow">A better way to travel across India</p>
+          <p className="eyebrow">More to discover in Maharashtra</p>
           <h2>
             Thoughtfully<br />
             <em>different.</em>
           </h2>
-          <p>From private butler arrival to curated regional delicacies, every detail is considered.</p>
+          <p>From Sahyadri hill breaks to Konkan sunsets, make room for local discoveries between relaxing villa days.</p>
         </div>
         <div className="trust-grid">
           <div className="trust-item">
             <span className="trust-icon">
               <ShieldCheck size={22} />
             </span>
-            <h3>Verified Indian Estates</h3>
-            <p>Every palace and modern villa is personally audited by our local curators.</p>
+            <h3>Stay in Maharashtra</h3>
+            <p>Browse villa getaways in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
           </div>
           <div className="trust-item">
             <span className="trust-icon">
-              <Sparkles size={22} />
+              <MapPin size={22} />
             </span>
-            <h3>Bespoke Hospitality</h3>
-            <p>Royal thali banquets, private Ayurvedic therapists, and personalized cultural itineraries.</p>
+            <h3>Sightseeing & local flavours</h3>
+            <p>Explore forts, caves, beaches and viewpoints, with time for Maharashtrian food along the way.</p>
           </div>
           <div className="trust-item">
             <span className="trust-icon">
               <Users size={22} />
             </span>
-            <h3>Always Here</h3>
-            <p>Our 24/7 private concierge team is at your service across all Indian states.</p>
+            <h3>Plan your local escape</h3>
+            <p>Contact our team for help choosing your villa and planning a Maharashtra getaway.</p>
           </div>
         </div>
       </section>
 
-      {/* TESTIMONIAL SECTION */}
-      <section className="testimonial-section section-pad">
+      {/* MAHARASHTRA SIGHTSEEING */}
+      <section className="testimonial-section section-pad sightseeing-section" id="sightseeing" aria-label="Maharashtra sightseeing guide">
         <div className="testimonial-quote">
-          <div className="quote-mark">“</div>
-          <p>
-            {[
-              'Bookstay made our anniversary in Udaipur feel like a royal fairytale. The lake view, the personal thali dining, the private courtyard — quietly magical.',
-              'The backwaters villa in Kerala gave us the deep rest we needed away from Mumbai’s rush. Waking up to bird songs over the lake was incomparable.',
-              'Our family reunion in Manali was unforgettable. The roaring fireplace, cedar scent, and snow peaks view were breathtaking.',
-            ][activeTestimonial]}
-          </p>
-          <div className="testimonial-person">
-            <div className="initial-avatar">{['AS', 'PH', 'KS'][activeTestimonial]}</div>
-            <div>
-              <strong>{['Aditi & Rohan Sharma', 'Pooja Hegde', 'Kabir Singhania'][activeTestimonial]}</strong>
-              <span>
-                Stayed in {['The Royal Pichola Villa, Udaipur', 'Kumarakom Waters Edge, Kerala', 'The Himalayan Pine Chalet, Manali'][activeTestimonial]} · {['May 2025', 'April 2025', 'March 2025'][activeTestimonial]}
-              </span>
-            </div>
-          </div>
+          <p className="eyebrow">Beyond your villa · Maharashtra sightseeing</p>
+          <h2>{maharashtraGuides[activeSightseeing].name} <em>awaits.</em></h2>
+          <p>{maharashtraGuides[activeSightseeing].description}</p>
+          <ul className="sightseeing-places">
+            {maharashtraGuides[activeSightseeing].places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}
+          </ul>
+          <button className="outline-link" type="button" onClick={(event) => handleDestinationCardClick(event, maharashtraGuides[activeSightseeing].name)}>
+            View villas in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
+          </button>
+          <p className="sightseeing-source"><a href={maharashtraGuides[activeSightseeing].source} target="_blank" rel="noopener noreferrer">Explore the official Maharashtra Tourism guide <ArrowRight size={13} /></a></p>
+          <Link className="text-link" href="/sightseeing">Explore all sightseeing <ArrowRight size={16} /></Link>
           <div className="testimonial-controls">
-            <span>{String(activeTestimonial + 1).padStart(2, '0')} / 03</span>
-            <button
-              onClick={() => setActiveTestimonial((activeTestimonial + 2) % 3)}
-              aria-label="Previous testimonial"
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <button
-              onClick={() => setActiveTestimonial((activeTestimonial + 1) % 3)}
-              aria-label="Next testimonial"
-            >
-              <ChevronRight size={17} />
-            </button>
+            <span>{String(activeSightseeing + 1).padStart(2, '0')} / {String(maharashtraGuides.length).padStart(2, '0')}</span>
+            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + maharashtraGuides.length - 1) % maharashtraGuides.length)} aria-label="Previous sightseeing destination"><ChevronLeft size={17} /></button>
+            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + 1) % maharashtraGuides.length)} aria-label="Next sightseeing destination"><ChevronRight size={17} /></button>
           </div>
         </div>
-        <div className="testimonial-image">
-          <img src={initialVillaImages[activeTestimonial]} alt="Villa view" />
+        <div className="sightseeing-highlights">
+          <p className="eyebrow">Choose your kind of getaway</p>
+          <h3>{maharashtraGuides[activeSightseeing].title}</h3>
+          <div className="sightseeing-destination-tabs" role="group" aria-label="Sightseeing destinations">
+            {maharashtraGuides.map((guide, index) => <button type="button" key={guide.name} aria-pressed={activeSightseeing === index} onClick={() => setActiveSightseeing(index)}>{guide.name}</button>)}
+          </div>
+          <p>Make a Maharashtra villa your base. Discover local places at your own pace, then return to a relaxed stay.</p>
         </div>
       </section>
 
@@ -1789,12 +1434,12 @@ export default function Home() {
         <div>
           <p className="eyebrow">Stay connected</p>
           <h2>
-            Notes from India&apos;s<br />
+            Notes from Maharashtra&apos;s<br />
             <em>beautiful places.</em>
           </h2>
         </div>
         <div className="newsletter-form">
-          <p>A curated monthly letter. Newly restored villas, hidden plantation gems, and seasonal travel inspiration across India.</p>
+          <p>Maharashtra villa finds, sightseeing ideas and inspiration for your next hill or coastal getaway.</p>
           <div className="email-row">
             <input aria-label="Email address" placeholder="Enter your email address" type="email" />
             <button>
@@ -1812,21 +1457,21 @@ export default function Home() {
             <BookstayLogo variant="light" height={78} />
           </a>
           <p>
-            Exceptional Indian homes.<br />
-            Unforgettable royal places.
+            Memorable Maharashtra stays.<br />
+            More places to discover.
           </p>
         </div>
         <div className="footer-links">
           <div>
             <strong>Explore</strong>
-            <a href="#villas">Goa Villas</a>
-            <a href="#destinations">Udaipur Villas</a>
-            <a href="#experiences">Kerala Backwaters</a>
-            <a href="#villas">Himachal Chalets</a>
+            <Link href="/search?location=Lonavala" onClick={(event) => handleDestinationCardClick(event, 'Lonavala')}>Lonavala Villas</Link>
+            <Link href="/search?location=Alibaug" onClick={(event) => handleDestinationCardClick(event, 'Alibaug')}>Alibaug Getaways</Link>
+            <Link href="/sightseeing">Maharashtra Sightseeing</Link>
+            <Link href="/search?location=Karjat" onClick={(event) => handleDestinationCardClick(event, 'Karjat')}>Karjat Retreats</Link>
           </div>
           <div>
             <strong>Company</strong>
-            <a href="#about">Our story</a>
+            <Link href="/about">Our story</Link>
             <a href="#contact">Contact concierge</a>
             <a href="#contact">Journal</a>
           </div>
@@ -1838,7 +1483,7 @@ export default function Home() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2025 Bookstay India Pvt. Ltd. All rights reserved.</span>
+          <span>© 2026 Bookstay. Maharashtra getaways. All rights reserved.</span>
           <span>Privacy · Terms · Cookies</span>
           <span className="payment-icons">UPI · RuPay · NetBanking · VISA · Master · Pay</span>
         </div>
@@ -1894,7 +1539,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="concierge-note">
-                  <Sparkle size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in
+                  <CalendarCheck size={14} /> Our dedicated Bookstay concierge will contact you 48 hours prior to check-in
                   with private arrival arrangements and local airport transfers.
                 </p>
                 <div className="success-actions-row">
@@ -2051,7 +1696,7 @@ export default function Home() {
                 <span className="dash-modal-eyebrow">
                   <CalendarCheck size={14} /> Account Stays
                 </span>
-                <h2>My Bookings in India</h2>
+                <h2>My Maharashtra Bookings</h2>
               </div>
               <button
                 type="button"
@@ -2184,11 +1829,10 @@ export default function Home() {
                     style={{ maxWidth: '240px', margin: '16px auto 0' }}
                     onClick={() => {
                       setMyBookingsOpen(false);
-                      const el = document.getElementById('villas');
-                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      router.push('/villas');
                     }}
                   >
-                    Explore Curated Indian Villas
+                    Explore Maharashtra Villas
                   </button>
                 </div>
               )}
@@ -2230,7 +1874,7 @@ export default function Home() {
                     </span>
                   </div>
                   <p>{userProfile.email}</p>
-                  <span className="member-since">Member since {userProfile.memberSince} · {bookings.length} Indian stays booked</span>
+                  <span className="member-since">Member since {userProfile.memberSince} · {bookings.length} Maharashtra stays booked</span>
                 </div>
               </div>
 
@@ -2292,7 +1936,7 @@ export default function Home() {
                 </div>
 
                 <div className="preferences-section">
-                  <h4>Bookstay India Privileges</h4>
+                  <h4>Your Bookstay Privileges</h4>
                   <div className="privilege-tags">
                     <span>✓ 24/7 Dedicated Concierge & Butler</span>
                     <span>✓ Airport & Helipad Transfers</span>
@@ -2339,8 +1983,8 @@ export default function Home() {
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
                 <BookstayLogo variant="dark" height={60} />
               </div>
-              <h2>Welcome to Bookstay India</h2>
-              <p>Log in to access your royal bookings, saved villas and bespoke concierge services.</p>
+              <h2>Welcome to Bookstay Maharashtra</h2>
+              <p>Log in to access your Maharashtra bookings, saved villas and local getaway plans.</p>
             </div>
 
             <form onSubmit={handleLoginSubmit} className="auth-form">
