@@ -1,7 +1,7 @@
 'use client';
 
+import { SightseeingCarousel } from '@/components/SightseeingCarousel';
 import { destinationPhotos } from '@/lib/destination-photos';
-import { DestinationPhotoCredits } from '@/components/DestinationPhotoCredits';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   ArrowRight,
@@ -63,10 +63,6 @@ import Link from 'next/link';
 import { allVillas, Villa, formatINR, getVillaById, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
 import { initialDestinations, buildMaharashtraDestinations, getEffectiveVillas, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
 import { searchParams, searchValidation, VillaSearch } from '@/lib/villa-search';
-<<<<<<< HEAD
-=======
-import { destinationPhotos, maharashtraGuides } from '@/lib/maharashtra';
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { ScrollEffects } from '@/components/ScrollEffects';
 
@@ -123,7 +119,7 @@ const initialBookings: Booking[] = [
     villaId: 'the-royal-pichola',
     villaName: 'Sahyadri Pool Villa',
     villaLocation: 'Lonavala, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=800',
+    villaImage: '/villas/sahyadri-pool.jpg',
     checkIn: '18 Jun 2025',
     checkOut: '25 Jun 2025',
     nights: 7,
@@ -142,7 +138,7 @@ const initialBookings: Booking[] = [
     villaId: 'villa-sol-de-goa',
     villaName: 'Alibaug Palm Retreat',
     villaLocation: 'Alibaug, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=800',
+    villaImage: '/villas/alibaug-palm.jpg',
     checkIn: '10 Oct 2025',
     checkOut: '18 Oct 2025',
     nights: 8,
@@ -161,7 +157,7 @@ const initialBookings: Booking[] = [
     villaId: 'kumarakom-waters-edge',
     villaName: 'Karjat Riverside Estate',
     villaLocation: 'Karjat, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=800',
+    villaImage: '/villas/karjat-riverside.jpg',
     checkIn: '12 Jan 2024',
     checkOut: '19 Jan 2024',
     nights: 7,
@@ -235,11 +231,11 @@ export default function Home() {
   const defaultCheckIn = useMemo(() => addDays(today, 14), [today]);
   const defaultCheckOut = useMemo(() => addDays(today, 21), [today]);
 
-  const [checkIn, setCheckIn] = useState<Date | null>(defaultCheckIn);
-  const [checkOut, setCheckOut] = useState<Date | null>(defaultCheckOut);
+  const [checkIn, setCheckIn] = useState<Date | null>(null);
+  const [checkOut, setCheckOut] = useState<Date | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [activeCalendarField, setActiveCalendarField] = useState<'checkIn' | 'checkOut'>('checkIn');
-  const [currentMonth, setCurrentMonth] = useState<Date>(defaultCheckIn);
+  const [currentMonth, setCurrentMonth] = useState<Date>(today);
 
   // Guest counters state
   const [adults, setAdults] = useState(2);
@@ -393,9 +389,13 @@ export default function Home() {
   }, []);
   const submitSearch = useCallback((overrideLocation?: string) => {
     const selection = { ...searchSelection, location: overrideLocation ?? searchSelection.location };
+    if (overrideLocation && !selection.checkIn && !selection.checkOut) {
+      selection.checkIn = format(defaultCheckIn, 'yyyy-MM-dd');
+      selection.checkOut = format(defaultCheckOut, 'yyyy-MM-dd');
+    }
     if (!validateSearch(selection)) return;
     router.push('/search?' + searchParams(selection).toString());
-  }, [searchSelection, validateSearch, router]);
+  }, [searchSelection, defaultCheckIn, defaultCheckOut, validateSearch, router]);
 
   // GEOLOCATION: Enable Location Handler
   const handleEnableLocation = () => {
@@ -660,14 +660,11 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-<<<<<<< HEAD
-            <Link href="/villas">Featured Villas</Link>
-=======
             <Link href="/stays">Featured Stays</Link>
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
             <a href="#destinations">Destinations</a>
             <Link href="/sightseeing">Sightseeing</Link>
             <Link href="/about">About</Link>
+            <Link href="/review">Give your review</Link>
             <a href="#contact">Contact</a>
           </nav>
 
@@ -755,13 +752,8 @@ export default function Home() {
               document.querySelector<HTMLButtonElement>('.mobile-menu-button')?.focus();
             }
           }}>
-<<<<<<< HEAD
-            <Link href="/villas" onClick={() => setMobileOpen(false)}>
-              Featured Villas
-=======
             <Link href="/stays" onClick={() => setMobileOpen(false)}>
               Featured Stays
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
@@ -769,6 +761,7 @@ export default function Home() {
             <Link href="/sightseeing" onClick={() => setMobileOpen(false)}>
               Sightseeing
             </Link>
+            <Link href="/review" onClick={() => setMobileOpen(false)}>Give your review</Link>
             <Link href="/about" onClick={() => setMobileOpen(false)}>
               About
             </Link>
@@ -994,7 +987,7 @@ export default function Home() {
             <CalendarIcon size={18} className="field-icon" />
             <label>Check in</label>
             <button type="button" className="date-button">
-              {checkIn ? format(checkIn, 'dd MMM yyyy') : 'Add date'}
+              {checkIn ? format(checkIn, 'dd MMM yyyy') : 'Select date'}
             </button>
           </div>
 
@@ -1012,7 +1005,7 @@ export default function Home() {
             <CalendarIcon size={18} className="field-icon" />
             <label>Check out</label>
             <button type="button" className="date-button">
-              {checkOut ? format(checkOut, 'dd MMM yyyy') : 'Add date'}
+              {checkOut ? format(checkOut, 'dd MMM yyyy') : 'Select date'}
             </button>
           </div>
 
@@ -1315,9 +1308,7 @@ export default function Home() {
         <nav className="popular-destinations" aria-label="Popular destinations">
           <p>Popular destinations</p>
           <div className="popular-destination-list">
-            {popularDestinations.filter((destination) => villasData.some((villa) =>
-              isMaharashtraVilla(villa) && villa.region === destination
-            )).map((destination) => (
+            {popularDestinations.map((destination) => (
               <button
                 key={destination}
                 type="button"
@@ -1343,7 +1334,6 @@ export default function Home() {
         </div>
 
         <div className="destination-grid">
-<<<<<<< HEAD
           {activeDestinations.map((destination) => (
             <Link
               className="destination-card"
@@ -1359,28 +1349,7 @@ export default function Home() {
               </div>
             </Link>
           ))}
-=======
-          {activeDestinations.map((destination) => {
-            const photo = destinationPhotos.find(({ destination: name }) => name === destination.name);
-            return (
-              <Link
-                className="destination-card"
-                href={'/search?' + searchParams({ ...searchSelection, location: destination.name }).toString()}
-                key={destination.name}
-                onClick={(e) => handleDestinationCardClick(e, destination.name)}
-              >
-                <img src={photo?.image ?? destination.image} alt={photo?.subject ?? ''} loading="lazy" />
-                <div className="destination-overlay">
-                  <span>{destination.meta}</span>
-                  <h3>{destination.name}</h3>
-                  <ArrowRight size={19} />
-                </div>
-              </Link>
-            );
-          })}
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
         </div>
-        <DestinationPhotoCredits />
       </section>
 
       {/* TRUST / EXPERIENCES SECTION */}
@@ -1399,7 +1368,7 @@ export default function Home() {
               <ShieldCheck size={22} />
             </span>
             <h3>Stay in Maharashtra</h3>
-            <p>Browse stays in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
+            <p>Explore Lonavala, Alibaug, Karjat, Mahabaleshwar, Kalyan and Panvel.</p>
           </div>
           <div className="trust-item">
             <span className="trust-icon">
@@ -1418,53 +1387,12 @@ export default function Home() {
         </div>
       </section>
 
-<<<<<<< HEAD
-      {/* NEWSLETTER SECTION */}
-      <section className="newsletter-section section-pad">
-        <div>
-          <p className="eyebrow">Stay connected</p>
-          <h2>
-            Notes from Maharashtra&apos;s<br />
-            <em>beautiful places.</em>
-          </h2>
-        </div>
-        <div className="newsletter-form">
-          <p>Maharashtra villa finds, sightseeing ideas and inspiration for your next hill or coastal getaway.</p>
-          <div className="email-row">
-            <input aria-label="Email address" placeholder="Enter your email address" type="email" />
-            <button>
-              Sign me up <ArrowRight size={17} />
-            </button>
-          </div>
-          <small>By subscribing, you agree to our privacy policy.</small>
-=======
-      {/* MAHARASHTRA SIGHTSEEING */}
-      <section className="testimonial-section section-pad sightseeing-section" id="sightseeing" aria-label="Maharashtra sightseeing guide">
-        <div className="testimonial-quote">
-          <p className="eyebrow">Maharashtra sightseeing</p>
-          <h2>{maharashtraGuides[activeSightseeing].name} <em>awaits.</em></h2>
-          <p>{maharashtraGuides[activeSightseeing].description}</p>
-          <ul className="sightseeing-places">
-            {maharashtraGuides[activeSightseeing].places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}
-          </ul>
-          <button className="outline-link" type="button" onClick={(event) => handleDestinationCardClick(event, maharashtraGuides[activeSightseeing].name)}>
-            View stays in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
-          </button>
-          <p className="sightseeing-source"><a href={maharashtraGuides[activeSightseeing].source} target="_blank" rel="noopener noreferrer">Explore the official Maharashtra Tourism guide <ArrowRight size={13} /></a></p>
-          <div className="testimonial-controls">
-            <span>{String(activeSightseeing + 1).padStart(2, '0')} / {String(maharashtraGuides.length).padStart(2, '0')}</span>
-            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + maharashtraGuides.length - 1) % maharashtraGuides.length)} aria-label="Previous sightseeing destination"><ChevronLeft size={17} /></button>
-            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + 1) % maharashtraGuides.length)} aria-label="Next sightseeing destination"><ChevronRight size={17} /></button>
-          </div>
-        </div>
-        <div className="sightseeing-highlights">
-          <p className="eyebrow">Choose your kind of getaway</p>
-          <h3>{maharashtraGuides[activeSightseeing].title}</h3>
-          <div className="sightseeing-destination-tabs" role="group" aria-label="Sightseeing destinations">
-            {maharashtraGuides.map((guide, index) => <button type="button" key={guide.name} aria-pressed={activeSightseeing === index} onClick={() => setActiveSightseeing(index)}>{guide.name}</button>)}
-          </div>
-          <p>Choose a stay near the places you want to explore. Discover local places at your own pace, then return to a relaxed stay.</p>
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
+      <SightseeingCarousel />
+
+      <section className="section-pad homepage-review" aria-label="Guest reviews">
+        <div className="homepage-review-panel">
+          <h2>How was your stay?</h2>
+          <Link href="/review" className="outline-link">Give your review <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </section>
 
@@ -1490,6 +1418,7 @@ export default function Home() {
           <div>
             <strong>Company</strong>
             <Link href="/about">Our story</Link>
+            <Link href="/review">Give your review</Link>
             <a href="#contact">Contact concierge</a>
             <a href="#contact">Journal</a>
           </div>
@@ -1502,7 +1431,7 @@ export default function Home() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Bookstay. Maharashtra getaways. All rights reserved.</span>
-          <span>Privacy · Terms · Cookies</span>
+          <span>Privacy · Terms · Cookies · <Link href="/photo-credits">Photo credits</Link></span>
           <span className="payment-icons">UPI · RuPay · NetBanking · VISA · Master · Pay</span>
         </div>
       </footer>
@@ -1806,7 +1735,7 @@ export default function Home() {
                       <div className="booking-actions-row">
                         {b.status === 'Confirmed' ? (
                           <a
-                            href={`https://wa.me/919167914640?text=${encodeURIComponent(
+                            href={`https://wa.me/918755426644?text=${encodeURIComponent(
                               `Hello Bookstay Concierge, I would like to request cancellation for reservation ${b.reference} (${b.villaName}).`
                             )}`}
                             target="_blank"

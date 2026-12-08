@@ -50,7 +50,7 @@ export interface Villa {
   }[];
 }
 
-export const popularDestinations = ["Lonavala","Alibaug","Karjat","Mahabaleshwar","Igatpuri"] as const;
+export const popularDestinations = ["Lonavala","Alibaug","Karjat","Mahabaleshwar","Kalyan","Panvel"] as const;
 
 export function isMaharashtraVilla(villa: Villa): boolean {
   return /\bmaharashtra\b/i.test(villa.location);
@@ -70,9 +70,9 @@ export const allVillas: Villa[] = [
     "currency": "₹",
     "rating": "4.98",
     "reviewsCount": 52,
-    "image": "https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "image": "/villas/sahyadri-pool.jpg",
     "galleryImages": [
-      "https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=1200",
+      "/villas/sahyadri-pool.jpg",
       "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -177,9 +177,9 @@ export const allVillas: Villa[] = [
     "currency": "₹",
     "rating": "4.96",
     "reviewsCount": 48,
-    "image": "https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "image": "/villas/alibaug-palm.jpg",
     "galleryImages": [
-      "https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=1200",
+      "/villas/alibaug-palm.jpg",
       "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/261101/pexels-photo-261101.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/271618/pexels-photo-271618.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -278,9 +278,9 @@ export const allVillas: Villa[] = [
     "currency": "₹",
     "rating": "5.0",
     "reviewsCount": 39,
-    "image": "https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "image": "/villas/karjat-riverside.jpg",
     "galleryImages": [
-      "https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=1200",
+      "/villas/karjat-riverside.jpg",
       "https://images.pexels.com/photos/1571470/pexels-photo-1571470.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/261108/pexels-photo-261108.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -379,9 +379,9 @@ export const allVillas: Villa[] = [
     "currency": "₹",
     "rating": "4.95",
     "reviewsCount": 41,
-    "image": "https://images.pexels.com/photos/2670898/pexels-photo-2670898.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "image": "/villas/mahabaleshwar-valley.jpg",
     "galleryImages": [
-      "https://images.pexels.com/photos/2670898/pexels-photo-2670898.jpeg?auto=compress&cs=tinysrgb&w=1200",
+      "/villas/mahabaleshwar-valley.jpg",
       "https://images.pexels.com/photos/1571459/pexels-photo-1571459.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/271643/pexels-photo-271643.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -475,119 +475,6 @@ export const allVillas: Villa[] = [
     "reviews": []
   },
   {
-    "id": "haveli-amer-heritage",
-    "name": "Igatpuri Mistwood Villa",
-    "location": "Igatpuri, Maharashtra",
-    "region": "Igatpuri",
-    "country": "India",
-    "latitude": 19.6967,
-    "longitude": 73.5632,
-    "pricePerNight": 75000,
-    "currency": "₹",
-    "rating": "4.99",
-    "reviewsCount": 64,
-    "image": "https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    "galleryImages": [
-      "https://images.pexels.com/photos/1007426/pexels-photo-1007426.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/1571463/pexels-photo-1571463.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/1643384/pexels-photo-1643384.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Sahyadri Escape",
-    "bedrooms": 5,
-    "bathrooms": 5,
-    "maxGuests": 10,
-    "details": "5 bedrooms · 10 guests · Private Courtyard & Pool",
-    "description": "A peaceful hill villa with a private pool and terraces overlooking the green countryside.",
-    "longDescription": "A peaceful hill villa with a private pool and terraces overlooking the green countryside. Located in Igatpuri, Maharashtra, Igatpuri Mistwood Villa offers 5 bedrooms for up to 10 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Igatpuri, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 4",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 5",
-        "bedType": "2 Twin Beds (convertible)",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "Heritage Custodian & Superhost",
-      "avatar": "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Ultra Luxury Heritage",
-      "responseRate": "100% (within 5 minutes)"
-    },
-    "reviews": []
-  },
-  {
     "id": "coorg-mistwood-estate",
     "name": "Lonavala Garden Estate",
     "location": "Lonavala, Maharashtra",
@@ -599,9 +486,9 @@ export const allVillas: Villa[] = [
     "currency": "₹",
     "rating": "4.97",
     "reviewsCount": 36,
-    "image": "https://images.pexels.com/photos/4482064/pexels-photo-4482064.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "image": "/villas/lonavala-garden.jpg",
     "galleryImages": [
-      "https://images.pexels.com/photos/4482064/pexels-photo-4482064.jpeg?auto=compress&cs=tinysrgb&w=1200",
+      "/villas/lonavala-garden.jpg",
       "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/261101/pexels-photo-261101.jpeg?auto=compress&cs=tinysrgb&w=1200",
       "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1200",
@@ -702,7 +589,7 @@ export function getVillaById(id: string): Villa | undefined {
       const custom = localStorage.getItem('bookstay-custom-villas');
       if (custom) {
         const parsed: Villa[] = JSON.parse(custom);
-        const match = parsed.find((v) => v.id === id);
+        const match = parsed.find((v) => v.id === id && v.id !== 'haveli-amer-heritage');
         if (match) {
           const current = allVillas.find((villa) => villa.id === id);
           return current && !isMaharashtraVilla(match) ? current : match;

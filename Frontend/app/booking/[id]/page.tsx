@@ -442,7 +442,7 @@ export default function BookingDetailPage() {
               <p>
                 For cancellation and date modifications, please contact our concierge team directly via{' '}
                 <a
-                  href={`https://wa.me/919167914640?text=${encodeURIComponent(
+                  href={`https://wa.me/918755426644?text=${encodeURIComponent(
                     `Hello Bookstay Concierge, I would like to request cancellation for reservation ${booking.reference} (${booking.villaName}).`
                   )}`}
                   target="_blank"

@@ -32,12 +32,20 @@ export const destinationPhotos: Record<string, { src: string; alt: string; autho
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
   },
-  "Igatpuri": {
-    "src": "/destinations/igatpuri.jpg",
-    "alt": "Green valley landscape at Igatpuri",
-    "author": "MeghaGokhe",
-    "source": "https://commons.wikimedia.org/wiki/File:Igatpuri_Valley.jpg",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  "Kalyan": {
+    "src": "/destinations/kalyan.jpg",
+    "alt": "Entrance to Durgadi Fort in Kalyan",
+    "author": "Imshukzz",
+    "source": "https://commons.wikimedia.org/wiki/File:Durgadi_Fort_Enterance.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "Panvel": {
+    "src": "/destinations/panvel.jpg",
+    "alt": "Karnala Fort pinnacle near Panvel",
+    "author": "Pranav Lawate",
+    "source": "https://commons.wikimedia.org/wiki/File:Karnala_fort.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
   }
 };

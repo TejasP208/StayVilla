@@ -57,14 +57,5 @@ export const mapPreviews: MapPreview[] = [
       bounds: [[17.767301, 73.427973], [18.093948, 73.867427]],
     },
   },
-  {
-    destination: 'Igatpuri',
-    image: '/maps/igatpuri.webp',
-    bounds: [[19.353706, 73.068815], [20.038961, 74.057585]],
-    maxZoom: 11,
-    compact: {
-      image: '/maps/igatpuri-compact.avif',
-      bounds: [[19.535001, 73.343473], [19.858236, 73.782927]],
-    },
-  },
+
 ];

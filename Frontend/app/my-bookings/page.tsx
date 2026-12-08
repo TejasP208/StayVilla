@@ -208,7 +208,7 @@ export default function MyBookingsPage() {
 
           <div className="prop-nav-right">
             <a
-              href="https://wa.me/919167914640?text=Hello%20Bookstay%20Concierge,%20I%20have%20an%20inquiry%20about%20my%20bookings."
+              href="https://wa.me/918755426644?text=Hello%20Bookstay%20Concierge,%20I%20have%20an%20inquiry%20about%20my%20bookings."
               target="_blank"
               rel="noopener noreferrer"
               className="prop-action-btn"
@@ -354,7 +354,7 @@ export default function MyBookingsPage() {
 
                       {b.status === 'Confirmed' && (
                         <a
-                          href={`https://wa.me/919167914640?text=${encodeURIComponent(
+                          href={`https://wa.me/918755426644?text=${encodeURIComponent(
                             `Hello Bookstay Concierge, I would like to request assistance/cancellation for booking ${b.reference} (${b.villaName}).`
                           )}`}
                           target="_blank"

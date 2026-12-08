@@ -1,15 +1,14 @@
 import { destinationPhotos } from '@/lib/destination-photos';
-import { DestinationPhotoCredits } from '@/components/DestinationPhotoCredits';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, MapPin, Compass, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin, Compass } from 'lucide-react';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { ScrollEffects } from '@/components/ScrollEffects';
 import { maharashtraGuides } from '@/lib/maharashtra';
 
 export const metadata: Metadata = {
   title: 'Maharashtra Sightseeing | Bookstay',
-  description: 'Explore forts, caves, beaches and viewpoints around Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri. Find a place to stay nearby.',
+  description: 'Explore forts, caves, beaches and viewpoints around Lonavala, Alibaug, Karjat, Mahabaleshwar, Kalyan and Panvel. Find a place to stay nearby.',
 };
 
 export default function SightseeingPage() {
@@ -38,16 +37,11 @@ export default function SightseeingPage() {
           <h3><Compass size={16} />Places to explore</h3>
           <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
           <div className="sightseeing-guide-actions"><Link className="outline-link" href={'/search?location=' + encodeURIComponent(guide.name)}>View villas in {guide.name} <ArrowRight size={16} /></Link>
-          <a className="sightseeing-guide-source" href={guide.source} target="_blank" rel="noopener noreferrer">Official tourism guide <ExternalLink size={13} /></a></div>
+          </div>
         </article>)}</div>
       </div>
-<<<<<<< HEAD
-      <DestinationPhotoCredits />
-      <section className="sightseeing-route-closing story-reveal"><h2>Find your place to <em>unwind.</em></h2><p>Bring your sightseeing plans together with a Maharashtra villa stay.</p><Link href="/villas" className="outline-link">Browse featured villas <ArrowRight size={16} /></Link></section>
-=======
       <section className="sightseeing-route-closing story-reveal"><h2>Find your place to <em>unwind.</em></h2><p>Find a place to stay near the sights you want to visit.</p><Link href="/stays" className="outline-link">Browse featured stays <ArrowRight size={16} /></Link></section>
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
     </main>
-    <footer className="story-footer"><span>© 2026 Bookstay. Maharashtra getaways.</span><Link href="/about">Discover our story <ArrowRight size={14} /></Link></footer>
+    <footer className="story-footer"><span>© 2026 Bookstay. Maharashtra getaways. · <Link href="/photo-credits">Photo credits</Link></span><Link href="/about">Discover our story <ArrowRight size={14} /></Link></footer>
   </div>;
 }

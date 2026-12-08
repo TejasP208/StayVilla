@@ -1,3 +1,4 @@
+import { destinationPhotos as verifiedPhotos } from './destination-photos';
 // Sightseeing references: Government of Maharashtra Department of Tourism.
 export const maharashtraGuides = [
   {
@@ -44,15 +45,24 @@ export const maharashtraGuides = [
     "source": "https://maharashtratourism.gov.in/nature/mahabaleshwar/"
   },
   {
-    "name": "Igatpuri",
-    "title": "Valleys, forts & quiet hill breaks",
-    "description": "Explore the landscapes of the Bhatsa River Valley, Tringalwadi Fort and Ghatandevi Temple from an Igatpuri villa base.",
+    "name": "Kalyan",
+    "title": "Historic forts & local discoveries",
+    "description": "Discover Durgadi Fort in Kalyan, then plan a day exploring the historic Malanggad area nearby. Make time to enjoy the city between your outings.",
     "places": [
-      "Tringalwadi Fort",
-      "Bhatsa River Valley",
-      "Ghatandevi Temple"
+      "Durgadi Fort",
+      "Malanggad (near Kalyan)"
     ],
-    "source": "https://maharashtratourism.gov.in/nature/igatpuri/"
+    "source": "https://thane.nic.in/en/important-places/"
+  },
+  {
+    "name": "Panvel",
+    "title": "Forest trails & Karnala views",
+    "description": "Explore Karnala Bird Sanctuary near Panvel, with forest trails, birdwatching and the hilltop Karnala Fort. Return to Panvel after a day in nature.",
+    "places": [
+      "Karnala Bird Sanctuary",
+      "Karnala Fort"
+    ],
+    "source": "https://raigad.gov.in/en/tourist-place/forts-in-raigad/"
   }
 ] as const;
 
@@ -89,12 +99,6 @@ export const destinationPhotos = [
     source: 'https://commons.wikimedia.org/wiki/File:Venna_lake._Mahabaleshwar(1).jpg',
     license: 'BY',
   },
-  {
-    destination: 'Igatpuri',
-    image: '/photos/igatpuri.webp',
-    subject: 'Igatpuri Valley',
-    photographer: 'MeghaGokhe',
-    source: 'https://commons.wikimedia.org/wiki/File:Igatpuri_Valley.jpg',
-    license: 'BY',
-  },
+
+  ...['Kalyan', 'Panvel'].map(destination => { const photo = verifiedPhotos[destination]; return { destination, image: photo.src, subject: photo.alt, photographer: photo.author, source: photo.source, license: photo.license }; }),
 ] as const;

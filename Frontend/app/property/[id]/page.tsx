@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -381,7 +381,7 @@ export default function PropertyDetailPage() {
                 setIsGalleryOpen(true);
               }}
             >
-              <img src={galleryList[0]} alt={`${villa.name} main view`} />
+              <img src={galleryList[0]} alt={`${villa.name} cover image`} />
               <div className="mosaic-hover-overlay">
                 <span>View Fullscreen</span>
               </div>
@@ -461,19 +461,15 @@ export default function PropertyDetailPage() {
               </p>
             </div>
 
-<<<<<<< HEAD
             {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
               <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
                 <h2 className="section-title">Explore around {guide.name}</h2>
                 <figure className="sightseeing-destination-photo"><img src={destinationPhotos[guide.name].src} alt={destinationPhotos[guide.name].alt} loading="lazy" decoding="async" /><figcaption>{destinationPhotos[guide.name].alt} · <a href={destinationPhotos[guide.name].source} target="_blank" rel="noopener noreferrer">{destinationPhotos[guide.name].author}</a> · <a href={destinationPhotos[guide.name].licenseUrl} target="_blank" rel="noopener noreferrer">{destinationPhotos[guide.name].license}</a> · Cropped for display</figcaption></figure>
                 <p className="prop-description-text">{guide.description}</p>
                 <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
-                <a className="text-link" href={guide.source} target="_blank" rel="noopener noreferrer">Maharashtra Tourism guide <ChevronRight size={15} /></a>
               </section>
             ))}
 
-=======
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
             {/* Luxury Amenities */}
             <div className="prop-section-box">
               <h2 className="section-title">Luxury Amenities & Inclusions</h2>
@@ -521,7 +517,6 @@ export default function PropertyDetailPage() {
                 <h2 className="section-title">Explore around {guide.name}</h2>
                 <p className="prop-description-text">{guide.description}</p>
                 <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
-                <a className="text-link" href={guide.source} target="_blank" rel="noopener noreferrer">Maharashtra Tourism guide <ChevronRight size={15} /></a>
               </section>
             ))}
 

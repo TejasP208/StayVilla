@@ -66,7 +66,7 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
       </>}
       {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra stay collection</p>
         <h1>Featured <em>stays</em></h1>
-        <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
+        <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar, Kalyan and Panvel.</p>
       </div>}
       {featured && <Link href="/search" className="outline-link featured-search-link"><Search size={16} /> Search by dates and guests</Link>}
       {!featured && <details className={`results-edit ${styles.searchEdit}`} open={!!validation}>
@@ -121,7 +121,7 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
 }
 
 export function VillaResultsPage({ featured = false }: { featured?: boolean }) {
-  return <Suspense fallback={<main className="results-main" aria-live="polite">Loading stays…</main>}><SearchResultsRoute featured={featured} /></Suspense>;
+  return <Suspense fallback={null}><SearchResultsRoute featured={featured} /></Suspense>;
 }
 
 function SearchResultsRoute({ featured }: { featured: boolean }) {

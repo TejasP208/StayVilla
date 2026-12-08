@@ -13,18 +13,14 @@ export interface DestinationItem {
 }
 
 export function buildMaharashtraDestinations(villas: Villa[]): DestinationItem[] {
-  return popularDestinations.flatMap((name) => {
+  return popularDestinations.map((name) => {
     const matches = villas.filter((villa) => isMaharashtraVilla(villa) && villa.region === name);
     const villa = matches[0];
-    if (!villa) return [];
-    return [{ name, region: 'Maharashtra', country: 'India', latitude: villa.latitude,
-<<<<<<< HEAD
-      longitude: villa.longitude, image: destinationPhotos[name].src, villasCount: matches.length,
-      meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'villa' : 'villas'}` }];
-=======
-      longitude: villa.longitude, image: villa.image, villasCount: matches.length,
-      meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'stay' : 'stays'}` }];
->>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
+    const coordinates: Record<string, [number, number]> = { Lonavala: [18.7546, 73.4062], Alibaug: [18.6414, 72.8722], Karjat: [18.9102, 73.3235], Mahabaleshwar: [17.9307, 73.6477], Kalyan: [19.2403, 73.1305], Panvel: [18.9894, 73.1175] };
+    const [latitude, longitude] = villa ? [villa.latitude, villa.longitude] : coordinates[name];
+    return { name, region: 'Maharashtra', country: 'India', latitude,
+      longitude, image: destinationPhotos[name].src, villasCount: matches.length,
+      meta: matches.length ? `Maharashtra · ${matches.length} ${matches.length === 1 ? 'stay' : 'stays'}` : 'Maharashtra · Explore destination' };
   });
 }
 
@@ -41,7 +37,7 @@ export function getEffectiveVillas(): Villa[] {
     if (custom) {
       const parsed = JSON.parse(custom);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((villa: Villa) => {
+        return parsed.filter((villa: Villa) => villa.id !== 'haveli-amer-heritage').map((villa: Villa) => {
           const current = allVillas.find((seed) => seed.id === villa.id);
           return current && !isMaharashtraVilla(villa) ? current : villa;
         });
