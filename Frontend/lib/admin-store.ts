@@ -1,3 +1,4 @@
+import { destinationPhotos } from './destination-photos';
 import { Villa, allVillas, popularDestinations, isMaharashtraVilla } from './villas';
 
 export interface DestinationItem {
@@ -17,7 +18,7 @@ export function buildMaharashtraDestinations(villas: Villa[]): DestinationItem[]
     const villa = matches[0];
     if (!villa) return [];
     return [{ name, region: 'Maharashtra', country: 'India', latitude: villa.latitude,
-      longitude: villa.longitude, image: villa.image, villasCount: matches.length,
+      longitude: villa.longitude, image: destinationPhotos[name].src, villasCount: matches.length,
       meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'villa' : 'villas'}` }];
   });
 }

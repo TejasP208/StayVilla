@@ -1,3 +1,5 @@
+import { destinationPhotos } from '@/lib/destination-photos';
+import { DestinationPhotoCredits } from '@/components/DestinationPhotoCredits';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, MapPin, Compass, ExternalLink } from 'lucide-react';
@@ -30,6 +32,7 @@ export default function SightseeingPage() {
           {maharashtraGuides.map((guide) => <a key={guide.name} href={'#' + guide.name.toLowerCase()}><MapPin size={15} />{guide.name}<ArrowRight size={14} /></a>)}
         </nav>
         <div className="sightseeing-route-guides">{maharashtraGuides.map((guide, index) => <article className="sightseeing-guide-card story-reveal" id={guide.name.toLowerCase()} key={guide.name}>
+          <figure className="sightseeing-destination-photo"><img src={destinationPhotos[guide.name].src} alt={destinationPhotos[guide.name].alt} loading="lazy" decoding="async" /><figcaption>{destinationPhotos[guide.name].alt}</figcaption></figure>
           <div className="sightseeing-guide-topline"><p className="eyebrow">{guide.title}</p><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></div>
           <h2>{guide.name}</h2><p className="sightseeing-guide-description">{guide.description}</p>
           <h3><Compass size={16} />Places to explore</h3>
@@ -38,6 +41,7 @@ export default function SightseeingPage() {
           <a className="sightseeing-guide-source" href={guide.source} target="_blank" rel="noopener noreferrer">Official tourism guide <ExternalLink size={13} /></a></div>
         </article>)}</div>
       </div>
+      <DestinationPhotoCredits />
       <section className="sightseeing-route-closing story-reveal"><h2>Find your place to <em>unwind.</em></h2><p>Bring your sightseeing plans together with a Maharashtra villa stay.</p><Link href="/villas" className="outline-link">Browse featured villas <ArrowRight size={16} /></Link></section>
     </main>
     <footer className="story-footer"><span>© 2026 Bookstay. Maharashtra getaways.</span><Link href="/about">Discover our story <ArrowRight size={14} /></Link></footer>

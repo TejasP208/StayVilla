@@ -7127,14 +7127,11 @@ html[data-motion='off'] .scroll-progress { display: none; }
 .featured-search-link { margin-bottom: 24px; min-height: 44px; }
 .villas-section .heading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
 
-/* Featured Villas remains a primary navigation destination. */
+/* Consistent navigation links across desktop and mobile. */
 .desktop-nav { align-items: center; gap: clamp(18px, 2vw, 28px); }
-.desktop-nav .featured-nav-link { opacity: 1; padding: 11px 16px; border: 1px solid rgba(200,164,106,.75); border-radius: 999px; background: rgba(200,164,106,.16); font-weight: 600; white-space: nowrap; }
-.desktop-nav .featured-nav-link:hover { background: rgba(200,164,106,.28); }
 .mobile-featured-villas-link { display: none; }
-.mobile-nav .featured-nav-link { border: 1px solid rgba(200,164,106,.65); background: rgba(200,164,106,.16); font-weight: 600; }
 @media (max-width: 900px) {
-  .mobile-featured-villas-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 9px; border: 1px solid rgba(200,164,106,.75); border-radius: 999px; background: rgba(16,42,35,.65); color: white; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .mobile-featured-villas-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 9px; color: white; font-size: 11px; font-weight: 500; white-space: nowrap; }
 }
 @media (max-width: 360px) {
   .hero .nav-wrap { padding-left: 12px; padding-right: 12px; }
@@ -7221,3 +7218,13 @@ html[data-motion='off'] .scroll-progress { display: none; }
   .sightseeing-guide-card { scroll-margin-top: 100px; }
   .sightseeing-route .prop-action-btn { font-size: 10px; padding: 6px; }
 }
+
+/* Authentic Maharashtra destination photography. */
+.destination-photo-credits { margin-top: 20px; color: #52655e; font-size: 12px; line-height: 1.7; }
+.destination-photo-credits summary { cursor: pointer; width: fit-content; padding: 8px 0; }
+.destination-photo-credits ul { padding-left: 18px; }
+.destination-photo-credits a { text-decoration: underline; text-underline-offset: 3px; }
+.sightseeing-destination-photo { margin: 0 0 24px; }
+.sightseeing-destination-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
+.sightseeing-destination-photo figcaption { margin-top: 8px; font-size: 12px; color: #52655e; }
+@media (max-width: 600px) { .sightseeing-destination-photo img { aspect-ratio: 4 / 3; } }

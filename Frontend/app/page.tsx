@@ -1,5 +1,7 @@
 'use client';
 
+import { destinationPhotos } from '@/lib/destination-photos';
+import { DestinationPhotoCredits } from '@/components/DestinationPhotoCredits';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   ArrowRight,
@@ -61,7 +63,6 @@ import Link from 'next/link';
 import { allVillas, Villa, formatINR, getVillaById, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
 import { initialDestinations, buildMaharashtraDestinations, getEffectiveVillas, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
 import { searchParams, searchValidation, VillaSearch } from '@/lib/villa-search';
-import { maharashtraGuides } from '@/lib/maharashtra';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { ScrollEffects } from '@/components/ScrollEffects';
 import { PoolRipples } from '@/components/PoolRipples';
@@ -212,7 +213,6 @@ export default function Home() {
   const [viewProfileOpen, setViewProfileOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [activeBookingsTab, setActiveBookingsTab] = useState<'all' | 'upcoming' | 'past'>('all');
-  const [activeSightseeing, setActiveSightseeing] = useState(0);
 
   // Profile Edit State
   const [profileForm, setProfileForm] = useState<UserProfile>({ ...userProfile });
@@ -659,7 +659,7 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link className="featured-nav-link" href="/villas">Featured Villas</Link>
+            <Link href="/villas">Featured Villas</Link>
             <a href="#destinations">Destinations</a>
             <Link href="/sightseeing">Sightseeing</Link>
             <Link href="/about">About</Link>
@@ -745,7 +745,7 @@ export default function Home() {
               document.querySelector<HTMLButtonElement>('.mobile-menu-button')?.focus();
             }
           }}>
-            <Link className="featured-nav-link" href="/villas" onClick={() => setMobileOpen(false)}>
+            <Link href="/villas" onClick={() => setMobileOpen(false)}>
               Featured Villas
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
@@ -1353,7 +1353,7 @@ export default function Home() {
               key={destination.name}
               onClick={(e) => handleDestinationCardClick(e, destination.name)}
             >
-              <img src={destination.image} alt={destination.name} />
+              <img src={destination.image} alt={destinationPhotos[destination.name]?.alt || destination.name} loading="lazy" decoding="async" />
               <div className="destination-overlay">
                 <span>{destination.meta}</span>
                 <h3>{destination.name}</h3>
@@ -1362,6 +1362,7 @@ export default function Home() {
             </Link>
           ))}
         </div>
+        <DestinationPhotoCredits />
       </section>
 
       {/* TRUST / EXPERIENCES SECTION */}
@@ -1396,36 +1397,6 @@ export default function Home() {
             <h3>Plan your local escape</h3>
             <p>Contact our team for help choosing your villa and planning a Maharashtra getaway.</p>
           </div>
-        </div>
-      </section>
-
-      {/* MAHARASHTRA SIGHTSEEING */}
-      <section className="testimonial-section section-pad sightseeing-section" id="sightseeing" aria-label="Maharashtra sightseeing guide">
-        <div className="testimonial-quote">
-          <p className="eyebrow">Beyond your villa · Maharashtra sightseeing</p>
-          <h2>{maharashtraGuides[activeSightseeing].name} <em>awaits.</em></h2>
-          <p>{maharashtraGuides[activeSightseeing].description}</p>
-          <ul className="sightseeing-places">
-            {maharashtraGuides[activeSightseeing].places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}
-          </ul>
-          <button className="outline-link" type="button" onClick={(event) => handleDestinationCardClick(event, maharashtraGuides[activeSightseeing].name)}>
-            View villas in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
-          </button>
-          <p className="sightseeing-source"><a href={maharashtraGuides[activeSightseeing].source} target="_blank" rel="noopener noreferrer">Explore the official Maharashtra Tourism guide <ArrowRight size={13} /></a></p>
-          <Link className="text-link" href="/sightseeing">Explore all sightseeing <ArrowRight size={16} /></Link>
-          <div className="testimonial-controls">
-            <span>{String(activeSightseeing + 1).padStart(2, '0')} / {String(maharashtraGuides.length).padStart(2, '0')}</span>
-            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + maharashtraGuides.length - 1) % maharashtraGuides.length)} aria-label="Previous sightseeing destination"><ChevronLeft size={17} /></button>
-            <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + 1) % maharashtraGuides.length)} aria-label="Next sightseeing destination"><ChevronRight size={17} /></button>
-          </div>
-        </div>
-        <div className="sightseeing-highlights">
-          <p className="eyebrow">Choose your kind of getaway</p>
-          <h3>{maharashtraGuides[activeSightseeing].title}</h3>
-          <div className="sightseeing-destination-tabs" role="group" aria-label="Sightseeing destinations">
-            {maharashtraGuides.map((guide, index) => <button type="button" key={guide.name} aria-pressed={activeSightseeing === index} onClick={() => setActiveSightseeing(index)}>{guide.name}</button>)}
-          </div>
-          <p>Make a Maharashtra villa your base. Discover local places at your own pace, then return to a relaxed stay.</p>
         </div>
       </section>
 
