@@ -10,6 +10,7 @@ import type { LatLngBounds } from 'leaflet';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { allVillas, formatINR, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
 import { getEffectiveVillas } from '@/lib/admin-store';
+import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import { filterSearchVillas, readVillaSearch, searchParams, searchValidation } from '@/lib/villa-search';
 import styles from './VillaSearchMap.module.css';
 
@@ -49,6 +50,9 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
   }, [areaMatches, sort]);
   const nights = validation ? 0 : differenceInCalendarDays(parseISO(query.checkOut), parseISO(query.checkIn));
   const propertyQuery = featured ? '' : searchParams(query).toString();
+  const mapPreview = !featured && !validation && (query.location
+    ? mapPreviews.find(({ destination }) => destination.toLowerCase() === query.location.toLowerCase())
+    : mapPreviews[0]);
 
   return <div className="results-page">
     <header className="prop-navbar"><div className="prop-navbar-inner">
@@ -56,6 +60,10 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
       <Link href="/" className="prop-brand" aria-label="Bookstay home"><BookstayLogo variant="dark" height={64} /></Link>
     </div></header>
     <main className={`results-main ${featured ? '' : styles.main}`}>
+      {mapPreview && <>
+        <link rel="preload" as="image" type="image/avif" href={mapPreview.compact.image} media={compactMapMedia} />
+        <link rel="preload" as="image" href={mapPreview.image} media={`not all and ${compactMapMedia}`} />
+      </>}
       {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra stay collection</p>
         <h1>Featured <em>stays</em></h1>
         <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>

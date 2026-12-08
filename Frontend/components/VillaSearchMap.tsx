@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Mouse, Search } from 'lucide-react';
-import { control, divIcon, latLngBounds, layerGroup, map, marker, tileLayer } from 'leaflet';
+import { control, divIcon, imageOverlay, latLngBounds, layerGroup, map, marker, tileLayer } from 'leaflet';
 import type { LatLngBounds, Map as LeafletMap, MaplibreGL } from 'leaflet';
-import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { formatINR, type Villa } from '@/lib/villas';
+import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import styles from './VillaSearchMap.module.css';
 
 const openStreetMapCredit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const vectorMapCredit = '<a href="https://openfreemap.org/">OpenFreeMap</a> · &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> · ' + openStreetMapCredit;
+type BasemapStatus = 'loading' | 'ready' | 'unavailable';
 
 function hasMapLocation(villa: Villa) {
   return Number.isFinite(villa.latitude) && Math.abs(villa.latitude) <= 90
@@ -29,23 +30,64 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
   const container = useRef<HTMLDivElement>(null);
   const [instance, setInstance] = useState<LeafletMap | null>(null);
   const [areaChanged, setAreaChanged] = useState(false);
-  const [tilesUnavailable, setTilesUnavailable] = useState(false);
+  const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>('loading');
 
   useEffect(() => {
     if (!container.current) return;
-    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false, minZoom: 2, maxZoom: 19 })
+    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false, fadeAnimation: false, minZoom: 2, maxZoom: 19 })
       .setView([19.1, 73.6], 8);
     leafletMap.attributionControl.setPrefix(false);
     control.zoom({ position: 'bottomright' }).addTo(leafletMap);
 
+    const observer = new ResizeObserver(() => leafletMap.invalidateSize({ pan: false }));
+    observer.observe(container.current);
+    setInstance(leafletMap);
+    return () => {
+      observer.disconnect();
+      leafletMap.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!instance) return;
+    const located = initialVillas.filter(hasMapLocation);
+    if (located.length) {
+      const size = instance.getSize();
+      const bounds = latLngBounds(located.map(({ latitude, longitude }) => [latitude, longitude]));
+      instance.fitBounds(bounds, {
+        padding: [Math.min(48, size.x * 0.12), Math.min(70, size.y * 0.09)],
+        maxZoom: 11,
+        animate: false,
+      });
+    } else {
+      instance.setView([19.1, 73.6], 8, { animate: false });
+    }
+
+    setAreaChanged(false);
+    setBasemapStatus('loading');
+
+    const region = located[0]?.region;
+    const localPreview = located.every((stay) => stay.region === region)
+      ? mapPreviews.find((preview) => preview.destination === region)
+      : undefined;
+    const preview = [localPreview, mapPreviews[0]].find((entry) => entry
+      && instance.getZoom() <= entry.maxZoom && latLngBounds(entry.bounds).contains(instance.getBounds()));
+    let compact = Boolean(preview && window.matchMedia(compactMapMedia).matches
+      && latLngBounds(preview.compact.bounds).contains(instance.getBounds()));
+    const image = preview && (compact ? preview.compact : preview);
+    let previewBounds = image && latLngBounds(image.bounds);
+    const previewLayer = image && previewBounds && imageOverlay(image.image, previewBounds, {
+      alt: '', pane: 'tilePane', attribution: vectorMapCredit,
+    });
+
     let vector: MaplibreGL | undefined;
+    let raster: ReturnType<typeof tileLayer> | undefined;
     let loadTimeout: number | undefined;
-    let usingRaster = false;
     let disposed = false;
+    let detailRequested = false;
 
     const showRaster = () => {
-      if (disposed || usingRaster) return;
-      usingRaster = true;
+      if (disposed || raster) return;
       window.clearTimeout(loadTimeout);
       if (vector) {
         // WebGL can fail after the adapter inserts its container, before it creates a renderer.
@@ -57,54 +99,83 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
       }
 
       const loadedTiles = new Set<HTMLElement>();
-      const tiles = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const tiles = raster = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: openStreetMapCredit,
         maxZoom: 19,
       });
+      tiles.on('tileloadstart', ({ tile }) => { tile.style.visibility = 'hidden'; });
       tiles.on('tileload', ({ tile }) => loadedTiles.add(tile));
       tiles.on('tileunload', ({ tile }) => loadedTiles.delete(tile));
-      tiles.on('load', () => setTilesUnavailable(loadedTiles.size === 0));
-      tiles.addTo(leafletMap);
+      tiles.on('load', () => {
+        loadedTiles.forEach((tile) => { tile.style.visibility = ''; });
+        setBasemapStatus(loadedTiles.size ? 'ready' : 'unavailable');
+      });
+      tiles.addTo(instance);
     };
 
-    try {
-      vector = maplibreGL({
-        style: 'https://tiles.openfreemap.org/styles/liberty',
-        attributionControl: { customAttribution: vectorMapCredit },
-        canvasContextAttributes: { powerPreference: 'low-power' },
+    const requestDetail = async () => {
+      if (detailRequested || disposed) return;
+      detailRequested = true;
+      setBasemapStatus('loading');
+      loadTimeout = window.setTimeout(showRaster, 7000);
+
+      try {
+        const { maplibreGL } = await import('@maplibre/maplibre-gl-leaflet');
+        if (disposed || raster) return;
+        vector = maplibreGL({
+          style: 'https://tiles.openfreemap.org/styles/liberty',
+          attributionControl: { customAttribution: vectorMapCredit },
+          canvasContextAttributes: { powerPreference: 'low-power' },
+          fadeDuration: 0,
+        });
+        vector.addTo(instance);
+        const detailContainer = vector.getContainer();
+        detailContainer.style.visibility = 'hidden';
+        const renderer = vector.getMaplibreMap();
+        renderer.once('idle', () => {
+          window.clearTimeout(loadTimeout);
+          detailContainer.style.visibility = '';
+          previewLayer?.remove();
+          setBasemapStatus('ready');
+        });
+        renderer.once('webglcontextlost', showRaster);
+      } catch {
+        showRaster();
+      }
+    };
+
+    if (previewLayer && preview) {
+      previewLayer.once('load', () => {
+        if (!detailRequested) setBasemapStatus('ready');
       });
-      vector.addTo(leafletMap);
-      const renderer = vector.getMaplibreMap();
-      loadTimeout = window.setTimeout(showRaster, 8000);
-      renderer.once('load', () => window.clearTimeout(loadTimeout));
-      renderer.once('webglcontextlost', showRaster);
-    } catch {
-      showRaster();
+      previewLayer.on('error', () => {
+        if (disposed) return;
+        if (!compact) { void requestDetail(); return; }
+        compact = false;
+        previewBounds = latLngBounds(preview.bounds);
+        previewLayer.setBounds(previewBounds).setUrl(preview.image);
+      });
+      previewLayer.addTo(instance).getElement()?.setAttribute('fetchpriority', 'high');
+    } else {
+      void requestDetail();
     }
 
-    const observer = new ResizeObserver(() => leafletMap.invalidateSize({ pan: false }));
-    observer.observe(container.current);
-    setInstance(leafletMap);
+    const handleMove = () => {
+      setAreaChanged(true);
+      if (!preview || !previewBounds?.contains(instance.getBounds()) || instance.getZoom() > preview.maxZoom) {
+        void requestDetail();
+      }
+    };
+    instance.on('moveend', handleMove);
+
     return () => {
       disposed = true;
       window.clearTimeout(loadTimeout);
-      observer.disconnect();
-      leafletMap.remove();
+      instance.off('moveend', handleMove);
+      previewLayer?.remove();
+      raster?.remove();
+      vector?.remove();
     };
-  }, []);
-
-  useEffect(() => {
-    if (!instance) return;
-    const points = initialVillas.filter(hasMapLocation).map(({ latitude, longitude }) => ({ lat: latitude, lng: longitude }));
-    if (points.length) {
-      instance.fitBounds(latLngBounds(points), { padding: [48, 70], maxZoom: 11, animate: false });
-    } else {
-      instance.setView([19.1, 73.6], 8, { animate: false });
-    }
-    setAreaChanged(false);
-    const handleMove = () => setAreaChanged(true);
-    instance.on('moveend', handleMove);
-    return () => { instance.off('moveend', handleMove); };
   }, [instance, initialVillas]);
 
   useEffect(() => {
@@ -175,7 +246,8 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
       onSearchArea(instance.getBounds());
       setAreaChanged(false);
     }}><Search size={16} /> Search this area</button>}
-    {!tilesUnavailable && <div className={styles.zoomHint}><Mouse size={15} aria-hidden="true" /> Scroll to zoom</div>}
-    {tilesUnavailable && <p className={styles.notice} role="status">Some map tiles couldn’t load. Search results are still available.</p>}
+    {basemapStatus === 'ready' && <div className={styles.zoomHint}><Mouse size={15} aria-hidden="true" /> Scroll to zoom</div>}
+    {basemapStatus === 'loading' && <p className={styles.notice} role="status">Loading map details…</p>}
+    {basemapStatus === 'unavailable' && <p className={styles.notice} role="status">Map details couldn’t load. Search results are still available.</p>}
   </section>;
 }
