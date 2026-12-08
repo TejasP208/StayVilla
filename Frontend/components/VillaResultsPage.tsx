@@ -54,12 +54,11 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
     <header className="prop-navbar"><div className="prop-navbar-inner">
       <div className="prop-nav-left"><Link href="/" className="prop-back-link"><ArrowLeft size={14} /><span>Home</span></Link></div>
       <Link href="/" className="prop-brand" aria-label="Bookstay home"><BookstayLogo variant="dark" height={64} /></Link>
-      <div className="prop-nav-right"><span className="results-region">Maharashtra stays</span></div>
     </div></header>
     <main className={`results-main ${featured ? '' : styles.main}`}>
-      {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra villa collection</p>
-        <h1>Featured <em>villas</em></h1>
-        <p>Explore villa getaways in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
+      {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra stay collection</p>
+        <h1>Featured <em>stays</em></h1>
+        <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
       </div>}
       {featured && <Link href="/search" className="outline-link featured-search-link"><Search size={16} /> Search by dates and guests</Link>}
       {!featured && <details className={`results-edit ${styles.searchEdit}`} open={!!validation}>
@@ -88,9 +87,9 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
       </details>}
       {validation ? <div className="results-empty" role="alert"><h2>Check your travel dates</h2><p>{validation}</p></div> : <div className={featured ? undefined : styles.layout}>
         {!featured && <VillaSearchMap key={mapRevision} initialVillas={initialMatches} villas={areaMatches} propertyQuery={propertyQuery} onSearchArea={setArea} />}
-        <section className={featured ? undefined : styles.resultsPanel} aria-label={featured ? 'Featured villas' : 'Villa results'}>
+        <section className={featured ? undefined : styles.resultsPanel} aria-label={featured ? 'Featured stays' : 'Search results'}>
         <div className={`results-toolbar ${featured ? '' : styles.toolbar}`}>
-          {featured ? <p aria-live="polite"><strong>{matches.length}</strong> {matches.length === 1 ? 'featured villa' : 'featured villas'}</p>
+          {featured ? <p aria-live="polite"><strong>{matches.length}</strong> {matches.length === 1 ? 'featured stay' : 'featured stays'}</p>
             : <h1 aria-live="polite">{matches.length} {matches.length === 1 ? 'stay' : 'stays'}{area ? ' in this area' : ''}</h1>}
           <label htmlFor="result-sort">Sort by<select id="result-sort" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Highest rated</option></select></label>
         </div>
@@ -106,7 +105,7 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
             <div className="villa-features"><span><BedDouble size={14} />{villa.bedrooms} bedrooms</span><span><Users size={14} />Up to {villa.maxGuests} guests</span></div>
             <div className="villa-meta"><div className="pricing-block"><div className="rate-per-night"><strong>{villa.currency}{formatINR(villa.pricePerNight)}</strong><span> / night</span></div>{!featured && <span className="results-subtotal">{villa.currency}{formatINR(villa.pricePerNight * nights)} for {nights} nights · fees extra</span>}</div><Link className="reserve-card-btn" href={href}>View stay <ArrowRight size={14} /></Link></div>
           </article>;
-        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{area ? 'No villas in this area' : 'No villas match this search'}</h2><p>{area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all Maharashtra villas <ArrowRight size={16} /></Link></div>}
+        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{area ? 'No stays in this area' : 'No stays match this search'}</h2><p>{area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all stays <ArrowRight size={16} /></Link></div>}
         </section>
       </div>}
     </main>
@@ -114,7 +113,7 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
 }
 
 export function VillaResultsPage({ featured = false }: { featured?: boolean }) {
-  return <Suspense fallback={<main className="results-main" aria-live="polite">Loading your villa search…</main>}><SearchResultsRoute featured={featured} /></Suspense>;
+  return <Suspense fallback={<main className="results-main" aria-live="polite">Loading stays…</main>}><SearchResultsRoute featured={featured} /></Suspense>;
 }
 
 function SearchResultsRoute({ featured }: { featured: boolean }) {

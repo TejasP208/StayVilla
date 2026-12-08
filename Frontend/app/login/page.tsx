@@ -141,7 +141,7 @@ function LoginForm() {
               </span>
               <h1>Welcome to <br />Bookstay</h1>
               <p>
-                Your Maharashtra villa getaway starts here. Sign in to save your favourite stays, manage bookings and plan time around the Sahyadris and Konkan coast.
+                Sign in to save your favourite stays, manage bookings and plan your Maharashtra getaway.
               </p>
 
               <div className="login-welcome-perks">
@@ -151,7 +151,7 @@ function LoginForm() {
                   </div>
                   <div>
                     <strong>24/7 Dedicated Concierge</strong>
-                    <span>Help with your villa and Maharashtra getaway</span>
+                    <span>Help with your stay and Maharashtra getaway</span>
                   </div>
                 </div>
 
@@ -177,7 +177,7 @@ function LoginForm() {
               </div>
 
               <div className="login-welcome-quote">
-                <p>Villa stays. Local discoveries. Maharashtra memories.</p>
+                <p>Stays and sightseeing across Maharashtra.</p>
                 <span>— The Bookstay way</span>
               </div>
             </div>

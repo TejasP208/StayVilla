@@ -301,15 +301,21 @@ export default function PropertyDetailPage() {
     ? villa.galleryImages
     : [villa.image];
 
+  const locationParts = (villa.location?.trim() || villa.region || '').split(',').map((part) => part.trim()).filter(Boolean);
+  const country = villa.country?.trim();
+  if (country && !locationParts.some((part) => part.toLowerCase() === country.toLowerCase())) {
+    locationParts.push(country);
+  }
+
   return (
     <div className="prop-page-root">
       {/* TOP LUXURY NAVBAR */}
       <header className="prop-navbar">
         <div className="prop-navbar-inner">
           <div className="prop-nav-left">
-            <Link href="/villas" className="prop-back-link">
+            <Link href="/stays" className="prop-back-link">
               <ArrowLeft size={16} />
-              <span>All Villas</span>
+              <span>All Stays</span>
             </Link>
           </div>
 
@@ -358,10 +364,8 @@ export default function PropertyDetailPage() {
           <h1 className="prop-title">{villa.name}</h1>
 
           <div className="prop-location-row">
-            <MapPin size={16} className="loc-pin" />
-            <span>{villa.location}</span>
-            <span className="bullet">·</span>
-            <span className="region-tag">{villa.region}, {villa.country}</span>
+            <MapPin size={16} className="loc-pin" aria-hidden="true" />
+            <span>{locationParts.join(', ')}</span>
           </div>
         </section>
 
@@ -448,21 +452,6 @@ export default function PropertyDetailPage() {
               </div>
             </div>
 
-            {/* Highlights List */}
-            {villa.highlights && villa.highlights.length > 0 && (
-              <div className="prop-section-box">
-                <h2 className="section-title">Property Highlights</h2>
-                <div className="highlights-grid">
-                  {villa.highlights.map((hl, i) => (
-                    <div key={i} className="highlight-pill">
-                      <CheckCircle2 size={16} className="highlight-check" />
-                      <span>{hl}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* About & Description */}
             <div className="prop-section-box">
               <h2 className="section-title">About this Luxury Estate</h2>
@@ -470,15 +459,6 @@ export default function PropertyDetailPage() {
                 {villa.longDescription || villa.description}
               </p>
             </div>
-
-            {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
-              <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
-                <h2 className="section-title">Explore around {guide.name}</h2>
-                <p className="prop-description-text">{guide.description}</p>
-                <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
-                <a className="text-link" href={guide.source} target="_blank" rel="noopener noreferrer">Maharashtra Tourism guide <ChevronRight size={15} /></a>
-              </section>
-            ))}
 
             {/* Luxury Amenities */}
             <div className="prop-section-box">
@@ -521,6 +501,15 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
             )}
+
+            {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
+              <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
+                <h2 className="section-title">Explore around {guide.name}</h2>
+                <p className="prop-description-text">{guide.description}</p>
+                <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
+                <a className="text-link" href={guide.source} target="_blank" rel="noopener noreferrer">Maharashtra Tourism guide <ChevronRight size={15} /></a>
+              </section>
+            ))}
 
             {/* Host & Concierge Guarantee */}
             <div className="prop-section-box host-box">
@@ -598,6 +587,21 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
             </div>
+
+            {/* Highlights List */}
+            {villa.highlights && villa.highlights.length > 0 && (
+              <div className="prop-section-box">
+                <h2 className="section-title">Property Highlights</h2>
+                <div className="highlights-grid">
+                  {villa.highlights.map((hl, i) => (
+                    <div key={i} className="highlight-pill">
+                      <CheckCircle2 size={16} className="highlight-check" />
+                      <span>{hl}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* RIGHT COLUMN: BOOKING RESERVATION CARD (STICKY) */}
@@ -1058,8 +1062,8 @@ export default function PropertyDetailPage() {
                 >
                   <FileText size={16} /> View Tax Invoice &amp; Details
                 </Link>
-                <Link href="/villas" className="modal-outline-btn">
-                  Back to All Villas
+                <Link href="/stays" className="modal-outline-btn">
+                  Back to All Stays
                 </Link>
               </div>
             </div>

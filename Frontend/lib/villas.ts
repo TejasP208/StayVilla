@@ -157,7 +157,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "Superhost & Estate Manager",
       "avatar": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Verified Luxury Host",
@@ -258,7 +258,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "Maharashtra Villa Host",
       "avatar": "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Certified Host",
@@ -359,7 +359,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "Karjat Villa Host",
       "avatar": "https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Premium Partner",
@@ -466,7 +466,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "Mahabaleshwar Villa Host",
       "avatar": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Mountain Specialist",
@@ -579,7 +579,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "Heritage Custodian & Superhost",
       "avatar": "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Ultra Luxury Heritage",
@@ -686,7 +686,7 @@ export const allVillas: Villa[] = [
       "Contact the concierge before bringing pets"
     ],
     "host": {
-      "name": "Bookstay Maharashtra Stays",
+      "name": "Bookstay",
       "role": "3rd-Generation Planters & Hosts",
       "avatar": "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=200",
       "badge": "Bookstay Superhost",

@@ -3,10 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mouse, Search } from 'lucide-react';
 import { control, divIcon, latLngBounds, layerGroup, map, marker, tileLayer } from 'leaflet';
-import type { LatLngBounds, Map as LeafletMap } from 'leaflet';
+import type { LatLngBounds, Map as LeafletMap, MaplibreGL } from 'leaflet';
+import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { formatINR, type Villa } from '@/lib/villas';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import styles from './VillaSearchMap.module.css';
+
+const openStreetMapCredit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const vectorMapCredit = '<a href="https://openfreemap.org/">OpenFreeMap</a> · &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> · ' + openStreetMapCredit;
 
 function hasMapLocation(villa: Villa) {
   return Number.isFinite(villa.latitude) && Math.abs(villa.latitude) <= 90
@@ -28,19 +33,61 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
 
   useEffect(() => {
     if (!container.current) return;
-    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false });
+    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false, minZoom: 2, maxZoom: 19 })
+      .setView([19.1, 73.6], 8);
+    leafletMap.attributionControl.setPrefix(false);
     control.zoom({ position: 'bottomright' }).addTo(leafletMap);
-    const tiles = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    });
-    tiles.on('tileerror', () => setTilesUnavailable(true));
-    tiles.on('tileload', () => setTilesUnavailable(false));
-    tiles.addTo(leafletMap);
+
+    let vector: MaplibreGL | undefined;
+    let loadTimeout: number | undefined;
+    let usingRaster = false;
+    let disposed = false;
+
+    const showRaster = () => {
+      if (disposed || usingRaster) return;
+      usingRaster = true;
+      window.clearTimeout(loadTimeout);
+      if (vector) {
+        // WebGL can fail after the adapter inserts its container, before it creates a renderer.
+        if (!vector.getMaplibreMap()) {
+          const layer = vector;
+          layer.onRemove = () => { layer.getContainer()?.remove(); return layer; };
+        }
+        vector.remove();
+      }
+
+      const loadedTiles = new Set<HTMLElement>();
+      const tiles = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: openStreetMapCredit,
+        maxZoom: 19,
+      });
+      tiles.on('tileload', ({ tile }) => loadedTiles.add(tile));
+      tiles.on('tileunload', ({ tile }) => loadedTiles.delete(tile));
+      tiles.on('load', () => setTilesUnavailable(loadedTiles.size === 0));
+      tiles.addTo(leafletMap);
+    };
+
+    try {
+      vector = maplibreGL({
+        style: 'https://tiles.openfreemap.org/styles/liberty',
+        attributionControl: { customAttribution: vectorMapCredit },
+        canvasContextAttributes: { powerPreference: 'low-power' },
+      });
+      vector.addTo(leafletMap);
+      const renderer = vector.getMaplibreMap();
+      loadTimeout = window.setTimeout(showRaster, 8000);
+      renderer.once('load', () => window.clearTimeout(loadTimeout));
+      renderer.once('webglcontextlost', showRaster);
+    } catch {
+      showRaster();
+    }
+
     const observer = new ResizeObserver(() => leafletMap.invalidateSize({ pan: false }));
     observer.observe(container.current);
     setInstance(leafletMap);
     return () => {
+      disposed = true;
+      window.clearTimeout(loadTimeout);
       observer.disconnect();
       leafletMap.remove();
     };
@@ -121,7 +168,7 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
     };
   }, [instance, villas, propertyQuery]);
 
-  return <section className={styles.map} aria-label="Map of villa search results">
+  return <section className={styles.map} aria-label="Map of search results">
     <div className={styles.canvas} ref={container} />
     {areaChanged && <button type="button" className={styles.areaButton} onClick={() => {
       if (!instance) return;
@@ -129,6 +176,6 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
       setAreaChanged(false);
     }}><Search size={16} /> Search this area</button>}
     {!tilesUnavailable && <div className={styles.zoomHint}><Mouse size={15} aria-hidden="true" /> Scroll to zoom</div>}
-    {tilesUnavailable && <p className={styles.notice} role="status">Some map tiles couldn’t load. Villa results are still available.</p>}
+    {tilesUnavailable && <p className={styles.notice} role="status">Some map tiles couldn’t load. Search results are still available.</p>}
   </section>;
 }

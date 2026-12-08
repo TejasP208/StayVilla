@@ -61,12 +61,11 @@ import Link from 'next/link';
 import { allVillas, Villa, formatINR, getVillaById, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
 import { initialDestinations, buildMaharashtraDestinations, getEffectiveVillas, getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
 import { searchParams, searchValidation, VillaSearch } from '@/lib/villa-search';
-import { maharashtraGuides } from '@/lib/maharashtra';
+import { destinationPhotos, maharashtraGuides } from '@/lib/maharashtra';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { ScrollEffects } from '@/components/ScrollEffects';
-import { PoolRipples } from '@/components/PoolRipples';
 
-const heroImage = '/Villa_img.avif';
+const heroImage = '/photos/sahyadri-hills.webp';
 
 interface Destination {
   name: string;
@@ -650,16 +649,15 @@ export default function Home() {
       {/* HERO SECTION */}
       <section className="hero" style={{ backgroundImage: `url(${heroImage})` }}>
         <div className="hero-overlay" />
-        <PoolRipples src={heroImage} />
 
         {/* Navigation */}
-        <header className="nav-wrap">
+        <header className={menuOpen ? 'nav-wrap profile-menu-open' : 'nav-wrap'}>
           <a href="#top" className="brand" aria-label="Bookstay home">
             <BookstayLogo variant="light" height={60} />
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link className="featured-nav-link" href="/villas">Featured Villas</Link>
+            <Link className="featured-nav-link" href="/stays">Featured Stays</Link>
             <a href="#destinations">Destinations</a>
             <Link href="/sightseeing">Sightseeing</Link>
             <Link href="/about">About</Link>
@@ -667,7 +665,6 @@ export default function Home() {
           </nav>
 
           <div className="nav-actions" ref={profileMenuRef}>
-            <Link className="mobile-featured-villas-link" href="/villas">Featured Villas</Link>
             {isLoggedIn ? (
               <>
                 <button
@@ -680,7 +677,10 @@ export default function Home() {
                   className="profile-button"
                   aria-label="Open profile menu"
                   aria-expanded={menuOpen}
-                  onClick={() => setMenuOpen(!menuOpen)}
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setMenuOpen((open) => !open);
+                  }}
                 >
                   {userInitials}
                 </button>
@@ -731,7 +731,10 @@ export default function Home() {
               aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
-              onClick={() => setMobileOpen(!mobileOpen)}
+              onClick={() => {
+                setMenuOpen(false);
+                setMobileOpen((open) => !open);
+              }}
             >
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -745,8 +748,8 @@ export default function Home() {
               document.querySelector<HTMLButtonElement>('.mobile-menu-button')?.focus();
             }
           }}>
-            <Link className="featured-nav-link" href="/villas" onClick={() => setMobileOpen(false)}>
-              Featured Villas
+            <Link className="featured-nav-link" href="/stays" onClick={() => setMobileOpen(false)}>
+              Featured Stays
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
@@ -803,10 +806,10 @@ export default function Home() {
             <span />Explore Maharashtra, stay a little longer<span />
           </p>
           <h1>
-            Maharashtra<br />
-            <em>Villa Getaways.</em>
+            Find your<br />
+            <em>next stay.</em>
           </h1>
-          <p className="hero-subtitle">Villa stays, Sahyadri views and Konkan escapes</p>
+          <p className="hero-subtitle">Hotels, villas and rooms for your Maharashtra getaway.</p>
         </div>
 
         {/* SEARCH BAR CONTAINER */}
@@ -875,8 +878,8 @@ export default function Home() {
                       </strong>
                       <span>
                         {isLocating
-                          ? 'Finding nearby villas in Maharashtra'
-                          : 'Find a Maharashtra villa getaway near you'}
+                          ? 'Finding nearby stays in Maharashtra'
+                          : 'Find a stay near you in Maharashtra'}
                       </span>
                     </div>
                     {!isLocating && <span className="location-badge">Detect</span>}
@@ -925,7 +928,7 @@ export default function Home() {
                     </div>
                     <div className="dest-info">
                       <strong>All Maharashtra destinations</strong>
-                      <span>Browse villa stays across Maharashtra</span>
+                      <span>Browse stays across Maharashtra</span>
                     </div>
                   </button>
 
@@ -943,7 +946,7 @@ export default function Home() {
                         <div className="dest-info">
                           <strong>{dest.name}</strong>
                           <span>
-                            {dest.region} · {dest.villasCount} villas
+                            {dest.region} · {dest.villasCount} {dest.villasCount === 1 ? 'stay' : 'stays'}
                           </span>
                         </div>
                       </button>
@@ -1283,7 +1286,7 @@ export default function Home() {
 
           {/* Navigate to the results route with the selected travel details. */}
           <Link className="search-button" href={resultsHref}
-            aria-label="Search villas"
+            aria-label="Search stays"
             onClick={(event) => { if (!validateSearch(searchSelection)) event.preventDefault(); }}>
             <Search size={18} /><span>Search</span>
           </Link>
@@ -1306,7 +1309,7 @@ export default function Home() {
               <button
                 key={destination}
                 type="button"
-                aria-label={`Search villas in ${destination}`}
+                aria-label={`Search stays in ${destination}`}
                 onClick={(event) => handleDestinationCardClick(event, destination)}
               >
                 {destination}
@@ -1326,7 +1329,7 @@ export default function Home() {
         </div>
         <div className="intro-text">
           <p>
-            From Lonavala and Karjat to Alibaug, Mahabaleshwar and Igatpuri, discover villa stays for exploring Maharashtra’s hill stations, historic forts and Konkan coast. Settle into your own space, then head out to see more.
+            From Lonavala and Karjat to Alibaug, Mahabaleshwar and Igatpuri, discover places to stay for exploring Maharashtra’s hill stations, historic forts and Konkan coast. Settle into your own space, then head out to see more.
           </p>
           <Link className="text-link" href="/about">
             Discover our story <ArrowRight size={16} />
@@ -1346,22 +1349,37 @@ export default function Home() {
         </div>
 
         <div className="destination-grid">
-          {activeDestinations.map((destination) => (
-            <Link
-              className="destination-card"
-              href={'/search?' + searchParams({ ...searchSelection, location: destination.name }).toString()}
-              key={destination.name}
-              onClick={(e) => handleDestinationCardClick(e, destination.name)}
-            >
-              <img src={destination.image} alt={destination.name} />
-              <div className="destination-overlay">
-                <span>{destination.meta}</span>
-                <h3>{destination.name}</h3>
-                <ArrowRight size={19} />
-              </div>
-            </Link>
-          ))}
+          {activeDestinations.map((destination) => {
+            const photo = destinationPhotos.find(({ destination: name }) => name === destination.name);
+            return (
+              <Link
+                className="destination-card"
+                href={'/search?' + searchParams({ ...searchSelection, location: destination.name }).toString()}
+                key={destination.name}
+                onClick={(e) => handleDestinationCardClick(e, destination.name)}
+              >
+                <img src={photo?.image ?? destination.image} alt={photo?.subject ?? ''} loading="lazy" />
+                <div className="destination-overlay">
+                  <span>{destination.meta}</span>
+                  <h3>{destination.name}</h3>
+                  <ArrowRight size={19} />
+                </div>
+              </Link>
+            );
+          })}
         </div>
+        <details className="destination-photo-credits">
+          <summary>Destination photo credits</summary>
+          <ul>
+            {destinationPhotos.map(({ destination, subject, photographer, source, license }) => (
+              <li key={destination}>
+                <a href={source}>{subject}</a> by {photographer} ·{' '}
+                <a href={`https://creativecommons.org/licenses/${license.toLowerCase()}/4.0/`}>CC {license} 4.0</a>
+              </li>
+            ))}
+          </ul>
+          <p>Photos are resized and cropped for display.</p>
+        </details>
       </section>
 
       {/* TRUST / EXPERIENCES SECTION */}
@@ -1372,7 +1390,7 @@ export default function Home() {
             Thoughtfully<br />
             <em>different.</em>
           </h2>
-          <p>From Sahyadri hill breaks to Konkan sunsets, make room for local discoveries between relaxing villa days.</p>
+          <p>From Sahyadri hill breaks to Konkan sunsets, make room for local discoveries during your stay.</p>
         </div>
         <div className="trust-grid">
           <div className="trust-item">
@@ -1380,7 +1398,7 @@ export default function Home() {
               <ShieldCheck size={22} />
             </span>
             <h3>Stay in Maharashtra</h3>
-            <p>Browse villa getaways in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
+            <p>Browse stays in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
           </div>
           <div className="trust-item">
             <span className="trust-icon">
@@ -1394,7 +1412,7 @@ export default function Home() {
               <Users size={22} />
             </span>
             <h3>Plan your local escape</h3>
-            <p>Contact our team for help choosing your villa and planning a Maharashtra getaway.</p>
+            <p>Contact our team for help choosing a stay and planning a Maharashtra getaway.</p>
           </div>
         </div>
       </section>
@@ -1402,14 +1420,14 @@ export default function Home() {
       {/* MAHARASHTRA SIGHTSEEING */}
       <section className="testimonial-section section-pad sightseeing-section" id="sightseeing" aria-label="Maharashtra sightseeing guide">
         <div className="testimonial-quote">
-          <p className="eyebrow">Beyond your villa · Maharashtra sightseeing</p>
+          <p className="eyebrow">Maharashtra sightseeing</p>
           <h2>{maharashtraGuides[activeSightseeing].name} <em>awaits.</em></h2>
           <p>{maharashtraGuides[activeSightseeing].description}</p>
           <ul className="sightseeing-places">
             {maharashtraGuides[activeSightseeing].places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}
           </ul>
           <button className="outline-link" type="button" onClick={(event) => handleDestinationCardClick(event, maharashtraGuides[activeSightseeing].name)}>
-            View villas in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
+            View stays in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
           </button>
           <p className="sightseeing-source"><a href={maharashtraGuides[activeSightseeing].source} target="_blank" rel="noopener noreferrer">Explore the official Maharashtra Tourism guide <ArrowRight size={13} /></a></p>
           <Link className="text-link" href="/sightseeing">Explore all sightseeing <ArrowRight size={16} /></Link>
@@ -1425,7 +1443,7 @@ export default function Home() {
           <div className="sightseeing-destination-tabs" role="group" aria-label="Sightseeing destinations">
             {maharashtraGuides.map((guide, index) => <button type="button" key={guide.name} aria-pressed={activeSightseeing === index} onClick={() => setActiveSightseeing(index)}>{guide.name}</button>)}
           </div>
-          <p>Make a Maharashtra villa your base. Discover local places at your own pace, then return to a relaxed stay.</p>
+          <p>Choose a stay near the places you want to explore. Discover local places at your own pace, then return to a relaxed stay.</p>
         </div>
       </section>
 
@@ -1439,7 +1457,7 @@ export default function Home() {
           </h2>
         </div>
         <div className="newsletter-form">
-          <p>Maharashtra villa finds, sightseeing ideas and inspiration for your next hill or coastal getaway.</p>
+          <p>Places to stay in Maharashtra, sightseeing ideas and inspiration for your next hill or coastal getaway.</p>
           <div className="email-row">
             <input aria-label="Email address" placeholder="Enter your email address" type="email" />
             <button>
@@ -1457,14 +1475,14 @@ export default function Home() {
             <BookstayLogo variant="light" height={78} />
           </a>
           <p>
-            Memorable Maharashtra stays.<br />
+            Find your next stay.<br />
             More places to discover.
           </p>
         </div>
         <div className="footer-links">
           <div>
             <strong>Explore</strong>
-            <Link href="/search?location=Lonavala" onClick={(event) => handleDestinationCardClick(event, 'Lonavala')}>Lonavala Villas</Link>
+            <Link href="/search?location=Lonavala" onClick={(event) => handleDestinationCardClick(event, 'Lonavala')}>Lonavala Stays</Link>
             <Link href="/search?location=Alibaug" onClick={(event) => handleDestinationCardClick(event, 'Alibaug')}>Alibaug Getaways</Link>
             <Link href="/sightseeing">Maharashtra Sightseeing</Link>
             <Link href="/search?location=Karjat" onClick={(event) => handleDestinationCardClick(event, 'Karjat')}>Karjat Retreats</Link>
@@ -1829,10 +1847,10 @@ export default function Home() {
                     style={{ maxWidth: '240px', margin: '16px auto 0' }}
                     onClick={() => {
                       setMyBookingsOpen(false);
-                      router.push('/villas');
+                      router.push('/stays');
                     }}
                   >
-                    Explore Maharashtra Villas
+                    Explore stays
                   </button>
                 </div>
               )}
@@ -1874,7 +1892,7 @@ export default function Home() {
                     </span>
                   </div>
                   <p>{userProfile.email}</p>
-                  <span className="member-since">Member since {userProfile.memberSince} · {bookings.length} Maharashtra stays booked</span>
+                  <span className="member-since">Member since {userProfile.memberSince} · {bookings.length} {bookings.length === 1 ? 'stay' : 'stays'} booked</span>
                 </div>
               </div>
 
@@ -1984,7 +2002,7 @@ export default function Home() {
                 <BookstayLogo variant="dark" height={60} />
               </div>
               <h2>Welcome to Bookstay Maharashtra</h2>
-              <p>Log in to access your Maharashtra bookings, saved villas and local getaway plans.</p>
+              <p>Log in to access your Maharashtra bookings, saved stays and local getaway plans.</p>
             </div>
 
             <form onSubmit={handleLoginSubmit} className="auth-form">

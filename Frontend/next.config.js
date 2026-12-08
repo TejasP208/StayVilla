@@ -7,6 +7,9 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   images: { unoptimized: true },
+  async redirects() {
+    return [{ source: '/villas', destination: '/stays', permanent: true }];
+  },
 };
 
 module.exports = nextConfig;

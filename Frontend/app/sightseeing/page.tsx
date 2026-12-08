@@ -7,7 +7,7 @@ import { maharashtraGuides } from '@/lib/maharashtra';
 
 export const metadata: Metadata = {
   title: 'Maharashtra Sightseeing | Bookstay',
-  description: 'Explore forts, caves, beaches and viewpoints around Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri. Find a Maharashtra villa for your getaway.',
+  description: 'Explore forts, caves, beaches and viewpoints around Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri. Find a place to stay nearby.',
 };
 
 export default function SightseeingPage() {
@@ -16,14 +16,14 @@ export default function SightseeingPage() {
     <header className="prop-navbar"><div className="prop-navbar-inner">
       <div className="prop-nav-left"><Link href="/" className="prop-back-link"><ArrowLeft size={14} />Home</Link></div>
       <Link href="/" className="prop-brand" aria-label="Bookstay home"><BookstayLogo variant="dark" height={64} /></Link>
-      <div className="prop-nav-right"><Link href="/villas" className="prop-action-btn">Featured Villas</Link></div>
+      <div className="prop-nav-right"><Link href="/stays" className="prop-action-btn">Featured Stays</Link></div>
     </div></header>
     <main className="sightseeing-route-main">
       <section className="sightseeing-route-intro story-reveal">
         <p className="eyebrow">Beyond your villa</p>
         <h1>Discover <em>Maharashtra.</em></h1>
         <p>Hill-station mornings, historic forts and days by the coast. Explore the places around our villa destinations and make your getaway your own.</p>
-        <Link className="text-link" href="/villas">Find your villa base <ArrowRight size={16} /></Link>
+        <Link className="text-link" href="/stays">Find a stay <ArrowRight size={16} /></Link>
       </section>
       <div className="sightseeing-route-layout">
         <nav className="sightseeing-route-nav" aria-label="Sightseeing destinations"><p className="eyebrow">Explore by destination</p>
@@ -38,7 +38,7 @@ export default function SightseeingPage() {
           <a className="sightseeing-guide-source" href={guide.source} target="_blank" rel="noopener noreferrer">Official tourism guide <ExternalLink size={13} /></a></div>
         </article>)}</div>
       </div>
-      <section className="sightseeing-route-closing story-reveal"><h2>Find your place to <em>unwind.</em></h2><p>Bring your sightseeing plans together with a Maharashtra villa stay.</p><Link href="/villas" className="outline-link">Browse featured villas <ArrowRight size={16} /></Link></section>
+      <section className="sightseeing-route-closing story-reveal"><h2>Find your place to <em>unwind.</em></h2><p>Find a place to stay near the sights you want to visit.</p><Link href="/stays" className="outline-link">Browse featured stays <ArrowRight size={16} /></Link></section>
     </main>
     <footer className="story-footer"><span>© 2026 Bookstay. Maharashtra getaways.</span><Link href="/about">Discover our story <ArrowRight size={14} /></Link></footer>
   </div>;

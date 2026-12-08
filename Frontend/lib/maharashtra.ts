@@ -55,3 +55,46 @@ export const maharashtraGuides = [
     "source": "https://maharashtratourism.gov.in/nature/igatpuri/"
   }
 ] as const;
+
+export const destinationPhotos = [
+  {
+    destination: 'Lonavala',
+    image: '/photos/lonavala.webp',
+    subject: 'View from the top of Lohagad Fort',
+    photographer: 'Chaotic.goodie',
+    source: 'https://commons.wikimedia.org/wiki/File:View_from_the_top_of_Lohagad_Fort.webp',
+    license: 'BY',
+  },
+  {
+    destination: 'Alibaug',
+    image: '/photos/alibaug.webp',
+    subject: 'Sunset at Alibaug Beach',
+    photographer: 'Rishi Darak',
+    source: 'https://commons.wikimedia.org/wiki/File:Alibaug_Beach.jpg',
+    license: 'BY-SA',
+  },
+  {
+    destination: 'Karjat',
+    image: '/photos/karjat.webp',
+    subject: 'Ulhas River near Khandpe village',
+    photographer: 'Ganesh Dhamodkar/Wikimedia Commons',
+    source: 'https://commons.wikimedia.org/wiki/File:Ulhas_river_near_Khandpe_village.jpg',
+    license: 'BY-SA',
+  },
+  {
+    destination: 'Mahabaleshwar',
+    image: '/photos/mahabaleshwar.webp',
+    subject: 'Venna Lake',
+    photographer: 'Rituvinay',
+    source: 'https://commons.wikimedia.org/wiki/File:Venna_lake._Mahabaleshwar(1).jpg',
+    license: 'BY',
+  },
+  {
+    destination: 'Igatpuri',
+    image: '/photos/igatpuri.webp',
+    subject: 'Igatpuri Valley',
+    photographer: 'MeghaGokhe',
+    source: 'https://commons.wikimedia.org/wiki/File:Igatpuri_Valley.jpg',
+    license: 'BY',
+  },
+] as const;
