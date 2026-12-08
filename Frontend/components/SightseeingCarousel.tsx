@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { maharashtraGuides } from '@/lib/maharashtra';
 
 export function SightseeingCarousel() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -26,12 +25,12 @@ export function SightseeingCarousel() {
     return () => { observer.disconnect(); preference.removeEventListener('change', update); };
   }, []);
   useEffect(() => {
-    if (paused || hovered || focused || !visible || reducedMotion) return;
+    if (hovered || focused || !visible || reducedMotion) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setActive(value => (value + 1) % count);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [active, paused, hovered, focused, visible, reducedMotion, count]);
+  }, [active, hovered, focused, visible, reducedMotion, count]);
 
   return <section ref={root} className="section-pad sightseeing-section sightseeing-carousel" id="sightseeing" aria-label="Maharashtra sightseeing guide" aria-roledescription="carousel"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
@@ -58,10 +57,9 @@ export function SightseeingCarousel() {
       </div>
     </div>
     <div className="testimonial-controls sightseeing-carousel-controls">
-      <span aria-live={paused || focused ? 'polite' : 'off'}>{String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
+      <span aria-live={focused ? 'polite' : 'off'}>{String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
       <button type="button" onClick={() => go(active - 1)} aria-label="Previous sightseeing destination"><ChevronLeft size={17} /></button>
       <button type="button" onClick={() => go(active + 1)} aria-label="Next sightseeing destination"><ChevronRight size={17} /></button>
-      {!reducedMotion && <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? 'Play sightseeing slider' : 'Pause sightseeing slider'}>{paused ? <Play size={15} /> : <Pause size={15} />}</button>}
     </div>
   </section>;
 }
