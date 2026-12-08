@@ -314,7 +314,8 @@ export default function Home() {
       const storedAuth = localStorage.getItem('bookstay-is-logged-in');
       const storedUser = localStorage.getItem('bookstay-user');
       if (storedAuth === 'false') {
-        setIsLoggedIn(false);
+        setMenuOpen(false);
+    setIsLoggedIn(false);
       } else if (storedAuth === 'true') {
         setIsLoggedIn(true);
       }
@@ -543,7 +544,6 @@ export default function Home() {
   // Handle Logout
   const handleLogout = () => {
     setIsLoggedIn(false);
-    setMenuOpen(false);
     try {
       localStorage.setItem('bookstay-is-logged-in', 'false');
     } catch {}
@@ -662,7 +662,6 @@ export default function Home() {
           <nav className="desktop-nav" aria-label="Main navigation">
             <Link href="/stays">Featured Stays</Link>
             <a href="#destinations">Destinations</a>
-            <Link href="/sightseeing">Sightseeing</Link>
             <Link href="/about">About</Link>
             <Link href="/review">Give your review</Link>
             <a href="#contact">Contact</a>
@@ -758,40 +757,11 @@ export default function Home() {
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
             </a>
-            <Link href="/sightseeing" onClick={() => setMobileOpen(false)}>
-              Sightseeing
-            </Link>
             <Link href="/review" onClick={() => setMobileOpen(false)}>Give your review</Link>
             <Link href="/about" onClick={() => setMobileOpen(false)}>
               About
             </Link>
-            {isLoggedIn ? (
-              <>
-                <button
-                  type="button"
-                  className="mobile-menu-link"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    router.push('/my-bookings');
-                  }}
-                >
-                  <CalendarCheck size={16} /> My bookings
-                </button>
-                <button
-                  type="button"
-                  className="mobile-menu-link"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    setViewProfileOpen(true);
-                  }}
-                >
-                  <User size={16} /> View profile ({userProfile.name})
-                </button>
-                <button type="button" className="mobile-menu-link logout-link" onClick={handleLogout}>
-                  <LogOut size={16} /> Log out
-                </button>
-              </>
-            ) : (
+            {!isLoggedIn && (
               <button
                 type="button"
                 className="mobile-menu-link"
