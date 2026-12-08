@@ -65,7 +65,6 @@ import { destinationPhotos, maharashtraGuides } from '@/lib/maharashtra';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { ScrollEffects } from '@/components/ScrollEffects';
 
-const heroImage = '/photos/sahyadri-hills.webp';
 
 interface Destination {
   name: string;
@@ -647,7 +646,7 @@ export default function Home() {
     <main className="site-shell">
       <ScrollEffects />
       {/* HERO SECTION */}
-      <section className="hero" style={{ backgroundImage: `url(${heroImage})` }}>
+      <section className="hero">
         <div className="hero-overlay" />
 
         {/* Navigation */}
@@ -657,7 +656,7 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link className="featured-nav-link" href="/stays">Featured Stays</Link>
+            <Link href="/stays">Featured Stays</Link>
             <a href="#destinations">Destinations</a>
             <Link href="/sightseeing">Sightseeing</Link>
             <Link href="/about">About</Link>
@@ -748,7 +747,7 @@ export default function Home() {
               document.querySelector<HTMLButtonElement>('.mobile-menu-button')?.focus();
             }
           }}>
-            <Link className="featured-nav-link" href="/stays" onClick={() => setMobileOpen(false)}>
+            <Link href="/stays" onClick={() => setMobileOpen(false)}>
               Featured Stays
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
@@ -806,7 +805,7 @@ export default function Home() {
             <span />Explore Maharashtra, stay a little longer<span />
           </p>
           <h1>
-            Find your<br />
+            <span>Find your</span>{' '}
             <em>next stay.</em>
           </h1>
           <p className="hero-subtitle">Hotels, villas and rooms for your Maharashtra getaway.</p>
@@ -1319,31 +1318,13 @@ export default function Home() {
         </nav>
       </section>
 
-      {/* INTRO SECTION */}
-      <section className="intro-section section-pad" id="about">
-        <div className="intro-copy">
-          <p className="eyebrow">Your Maharashtra getaway starts here</p>
-          <h2>
-            Stay close to <em>discovery.</em>
-          </h2>
-        </div>
-        <div className="intro-text">
-          <p>
-            From Lonavala and Karjat to Alibaug, Mahabaleshwar and Igatpuri, discover places to stay for exploring Maharashtra’s hill stations, historic forts and Konkan coast. Settle into your own space, then head out to see more.
-          </p>
-          <Link className="text-link" href="/about">
-            Discover our story <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
-
       {/* DESTINATIONS SECTION */}
       <section className="destination-section section-pad" id="destinations">
         <div className="section-heading">
           <div>
             <p className="eyebrow">Go somewhere extraordinary in Maharashtra</p>
             <h2>
-              Popular <em>destinations</em>
+              <em>Destinations</em>
             </h2>
           </div>
         </div>
@@ -1368,18 +1349,6 @@ export default function Home() {
             );
           })}
         </div>
-        <details className="destination-photo-credits">
-          <summary>Destination photo credits</summary>
-          <ul>
-            {destinationPhotos.map(({ destination, subject, photographer, source, license }) => (
-              <li key={destination}>
-                <a href={source}>{subject}</a> by {photographer} ·{' '}
-                <a href={`https://creativecommons.org/licenses/${license.toLowerCase()}/4.0/`}>CC {license} 4.0</a>
-              </li>
-            ))}
-          </ul>
-          <p>Photos are resized and cropped for display.</p>
-        </details>
       </section>
 
       {/* TRUST / EXPERIENCES SECTION */}
@@ -1430,7 +1399,6 @@ export default function Home() {
             View stays in {maharashtraGuides[activeSightseeing].name} <ArrowRight size={16} />
           </button>
           <p className="sightseeing-source"><a href={maharashtraGuides[activeSightseeing].source} target="_blank" rel="noopener noreferrer">Explore the official Maharashtra Tourism guide <ArrowRight size={13} /></a></p>
-          <Link className="text-link" href="/sightseeing">Explore all sightseeing <ArrowRight size={16} /></Link>
           <div className="testimonial-controls">
             <span>{String(activeSightseeing + 1).padStart(2, '0')} / {String(maharashtraGuides.length).padStart(2, '0')}</span>
             <button type="button" onClick={() => setActiveSightseeing((activeSightseeing + maharashtraGuides.length - 1) % maharashtraGuides.length)} aria-label="Previous sightseeing destination"><ChevronLeft size={17} /></button>
@@ -1444,27 +1412,6 @@ export default function Home() {
             {maharashtraGuides.map((guide, index) => <button type="button" key={guide.name} aria-pressed={activeSightseeing === index} onClick={() => setActiveSightseeing(index)}>{guide.name}</button>)}
           </div>
           <p>Choose a stay near the places you want to explore. Discover local places at your own pace, then return to a relaxed stay.</p>
-        </div>
-      </section>
-
-      {/* NEWSLETTER SECTION */}
-      <section className="newsletter-section section-pad">
-        <div>
-          <p className="eyebrow">Stay connected</p>
-          <h2>
-            Notes from Maharashtra&apos;s<br />
-            <em>beautiful places.</em>
-          </h2>
-        </div>
-        <div className="newsletter-form">
-          <p>Places to stay in Maharashtra, sightseeing ideas and inspiration for your next hill or coastal getaway.</p>
-          <div className="email-row">
-            <input aria-label="Email address" placeholder="Enter your email address" type="email" />
-            <button>
-              Sign me up <ArrowRight size={17} />
-            </button>
-          </div>
-          <small>By subscribing, you agree to our privacy policy.</small>
         </div>
       </section>
 
@@ -1495,7 +1442,7 @@ export default function Home() {
           </div>
           <div>
             <strong>Follow along</strong>
-            <a href="#contact">Instagram</a>
+            <a href="https://www.instagram.com/bookstays.in?lqvp=bzFmZGdlZXpyN29n" target="_blank" rel="noopener noreferrer">Instagram</a>
             <a href="#contact">Pinterest</a>
             <a href="#contact">Facebook</a>
           </div>

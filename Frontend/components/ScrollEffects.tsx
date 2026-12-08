@@ -4,10 +4,10 @@ import { useEffect, useRef } from 'react';
 
 const revealTargets = [
   '.hero-content > *', '.story-reveal',
-  '.intro-copy', '.intro-text', '.section-heading', '.mobile-hero-media',
+  '.section-heading', '.mobile-hero-media',
   '.villa-card', '.destination-card', '.trust-grid > *',
   '.trust-intro', '.testimonial-quote', '.testimonial-image', '.sightseeing-highlights',
-  '.newsletter-section > div', '.newsletter-form', '.footer-brand', '.footer-links > div', '.footer-bottom',
+  '.footer-brand', '.footer-links > div', '.footer-bottom',
 ].join(', ');
 
 export function ScrollEffects() {
