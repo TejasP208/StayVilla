@@ -386,8 +386,8 @@ export default function MyBookingsPage() {
               <CalendarCheck size={48} className="empty-icon" />
               <h3>No {activeTab !== 'all' ? activeTab : ''} bookings found</h3>
               <p>You have not made any bookings under this category yet.</p>
-              <Link href="/villas" className="prop-confirm-reservation-btn myb-explore-btn">
-                <MapPin size={16} /> Explore Maharashtra Villas
+              <Link href="/stays" className="prop-confirm-reservation-btn myb-explore-btn">
+                <MapPin size={16} /> Explore stays
               </Link>
             </div>
           )}

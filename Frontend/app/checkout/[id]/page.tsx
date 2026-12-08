@@ -59,7 +59,7 @@ export default function CheckoutPage() {
   const [firstName, setFirstName] = useState('Aarav');
   const [lastName, setLastName] = useState('Mehta');
   const [email, setEmail] = useState('aarav.mehta@bookstay.in');
-  const [phone, setPhone] = useState('+91 91679 14640');
+  const [phone, setPhone] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
 
   // Payment Processing State
@@ -95,7 +95,6 @@ export default function CheckoutPage() {
           setLastName(parts.slice(1).join(' ') || 'Mehta');
         }
         if (profile.email) setEmail(profile.email);
-        if (profile.phone) setPhone(profile.phone);
       }
     } catch {
       // ignore
@@ -309,7 +308,7 @@ export default function CheckoutPage() {
                         <Phone size={16} className="input-icon" />
                         <input
                           type="tel"
-                          placeholder="+91 91679 14640"
+                          placeholder="Enter your mobile number"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           required

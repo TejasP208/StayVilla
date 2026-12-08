@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "npm --prefix Frontend run dev",
     "build": "npm --prefix Frontend run build",
+    "deploy": "npm --prefix Frontend run deploy",
     "start": "npm --prefix Frontend run start",
     "lint": "npm --prefix Frontend run lint",
     "typecheck": "npm --prefix Frontend run typecheck"

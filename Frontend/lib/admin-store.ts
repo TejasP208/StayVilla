@@ -18,8 +18,13 @@ export function buildMaharashtraDestinations(villas: Villa[]): DestinationItem[]
     const villa = matches[0];
     if (!villa) return [];
     return [{ name, region: 'Maharashtra', country: 'India', latitude: villa.latitude,
+<<<<<<< HEAD
       longitude: villa.longitude, image: destinationPhotos[name].src, villasCount: matches.length,
       meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'villa' : 'villas'}` }];
+=======
+      longitude: villa.longitude, image: villa.image, villasCount: matches.length,
+      meta: `Maharashtra · ${matches.length} ${matches.length === 1 ? 'stay' : 'stays'}` }];
+>>>>>>> 42e3d1aec9689ae1f04c42e66378d41adc584aac
   });
 }
 

@@ -1,21 +1,31 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
-import { ArrowLeft, ArrowRight, BedDouble, MapPin, Search, Star, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, ChevronDown, MapPin, Search, Star, Users } from 'lucide-react';
+import type { LatLngBounds } from 'leaflet';
 import { BookstayLogo } from '@/components/BookstayLogo';
 import { allVillas, formatINR, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
 import { getEffectiveVillas } from '@/lib/admin-store';
+import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import { filterSearchVillas, readVillaSearch, searchParams, searchValidation } from '@/lib/villa-search';
+import styles from './VillaSearchMap.module.css';
 
-function SearchResults({ featured = false }: { featured?: boolean }) {
-  const params = useSearchParams();
-  const query = useMemo(() => readVillaSearch(params), [params]);
+const VillaSearchMap = dynamic(() => import('./VillaSearchMap'), {
+  ssr: false,
+  loading: () => <div className={styles.map} role="status"><p className={styles.loading}>Loading map…</p></div>,
+});
+
+function SearchResults({ featured = false, search }: { featured?: boolean; search: string }) {
+  const query = useMemo(() => readVillaSearch(new URLSearchParams(search)), [search]);
   const validation = featured ? null : searchValidation(query);
   const [villas, setVillas] = useState(allVillas);
   const [sort, setSort] = useState('recommended');
+  const [area, setArea] = useState<LatLngBounds | null>(null);
+  const [mapRevision, setMapRevision] = useState(0);
   useEffect(() => {
     const update = () => setVillas(getEffectiveVillas());
     update();
@@ -23,33 +33,55 @@ function SearchResults({ featured = false }: { featured?: boolean }) {
     window.addEventListener('storage', update);
     return () => { window.removeEventListener('bookstay-villas-updated', update); window.removeEventListener('storage', update); };
   }, []);
-  const matches = useMemo(() => {
+  const initialMatches = useMemo(() => {
     if (validation) return [];
-    const result = featured ? villas.filter(isMaharashtraVilla) : filterSearchVillas(villas, query);
+    return featured ? villas.filter(isMaharashtraVilla) : filterSearchVillas(villas, query);
+  }, [villas, query, validation, featured]);
+  const areaMatches = useMemo(() => area
+    ? filterSearchVillas(villas, { ...query, location: '' }).filter(({ latitude, longitude }) =>
+      Number.isFinite(latitude) && Number.isFinite(longitude) && area.contains([latitude, longitude]))
+    : initialMatches, [area, villas, query, initialMatches]);
+  const matches = useMemo(() => {
+    const result = [...areaMatches];
     if (sort === 'price-low') result.sort((a, b) => a.pricePerNight - b.pricePerNight);
     if (sort === 'price-high') result.sort((a, b) => b.pricePerNight - a.pricePerNight);
     if (sort === 'rating') result.sort((a, b) => Number(b.rating) - Number(a.rating));
     return result;
-  }, [villas, query, sort, validation, featured]);
+  }, [areaMatches, sort]);
   const nights = validation ? 0 : differenceInCalendarDays(parseISO(query.checkOut), parseISO(query.checkIn));
   const propertyQuery = featured ? '' : searchParams(query).toString();
+  const mapPreview = !featured && !validation && (query.location
+    ? mapPreviews.find(({ destination }) => destination.toLowerCase() === query.location.toLowerCase())
+    : mapPreviews[0]);
 
   return <div className="results-page">
     <header className="prop-navbar"><div className="prop-navbar-inner">
       <div className="prop-nav-left"><Link href="/" className="prop-back-link"><ArrowLeft size={14} /><span>Home</span></Link></div>
       <Link href="/" className="prop-brand" aria-label="Bookstay home"><BookstayLogo variant="dark" height={64} /></Link>
-      <div className="prop-nav-right"><span className="results-region">Maharashtra stays</span></div>
     </div></header>
-    <main className="results-main">
-      <div className="results-heading"><p className="eyebrow">{featured ? 'The Maharashtra villa collection' : 'Your next Maharashtra getaway'}</p>
-        <h1>{featured ? <>Featured <em>villas</em></> : <>Villas in <em>{query.location || 'Maharashtra'}</em></>}</h1>
-        {featured && <p>Explore villa getaways in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>}
-        {!featured && !validation && <p>{format(parseISO(query.checkIn), 'dd MMM yyyy')} – {format(parseISO(query.checkOut), 'dd MMM yyyy')} · {nights} {nights === 1 ? 'night' : 'nights'} · {query.adults + query.children} guests{query.infants > 0 ? ' · ' + query.infants + ' infants' : ''} · {query.rooms} {query.rooms === 1 ? 'bedroom' : 'bedrooms'}</p>}
-      </div>
+    <main className={`results-main ${featured ? '' : styles.main}`}>
+      {mapPreview && <>
+        <link rel="preload" as="image" type="image/avif" href={mapPreview.compact.image} media={compactMapMedia} />
+        <link rel="preload" as="image" href={mapPreview.image} media={`not all and ${compactMapMedia}`} />
+      </>}
+      {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra stay collection</p>
+        <h1>Featured <em>stays</em></h1>
+        <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar and Igatpuri.</p>
+      </div>}
       {featured && <Link href="/search" className="outline-link featured-search-link"><Search size={16} /> Search by dates and guests</Link>}
-      {!featured && <details className="results-edit" open={!!validation}>
-        <summary>Change your search</summary>
-        <form action="/search" method="get" className="results-search-form" key={params.toString()}>
+      {!featured && <details className={`results-edit ${styles.searchEdit}`} open={!!validation}>
+        <summary className={styles.summary}>
+          <span className={styles.destinationIcon}><MapPin size={20} aria-hidden="true" /></span>
+          <span className={styles.searchText}>
+            <strong>{query.location || 'Maharashtra'}</strong>
+            <span className={styles.tripDetails}>
+              {!validation && <span><CalendarDays size={14} aria-hidden="true" />{format(parseISO(query.checkIn), 'd MMM')} – {format(parseISO(query.checkOut), 'd MMM yyyy')}</span>}
+              <span><Users size={14} aria-hidden="true" />{query.adults + query.children} {query.adults + query.children === 1 ? 'guest' : 'guests'}{query.infants > 0 ? ' · ' + query.infants + (query.infants === 1 ? ' infant' : ' infants') : ''}</span>
+            </span>
+          </span>
+          <span className={styles.modify}>Edit search <ChevronDown size={16} aria-hidden="true" /></span>
+        </summary>
+        <form action="/search" method="get" className="results-search-form">
           <label className="results-location">Destination<input name="location" list="results-destinations" defaultValue={query.location} placeholder="Anywhere in Maharashtra" /></label>
           <datalist id="results-destinations">{popularDestinations.map((name) => <option key={name} value={name} />)}</datalist>
           <label>Check in<input type="date" name="checkIn" defaultValue={query.checkIn} min={format(new Date(), 'yyyy-MM-dd')} required /></label>
@@ -61,11 +93,19 @@ function SearchResults({ featured = false }: { featured?: boolean }) {
           <button type="submit" className="modal-primary-btn"><Search size={16} /> Update results</button>
         </form>
       </details>}
-      {validation ? <div className="results-empty" role="alert"><h2>Check your travel dates</h2><p>{validation}</p></div> : <>
-        <div className="results-toolbar"><p aria-live="polite"><strong>{matches.length}</strong> {featured ? (matches.length === 1 ? 'featured villa' : 'featured villas') : (matches.length === 1 ? 'villa matches your search' : 'villas match your search')}</p>
+      {validation ? <div className="results-empty" role="alert"><h2>Check your travel dates</h2><p>{validation}</p></div> : <div className={featured ? undefined : styles.layout}>
+        {!featured && <VillaSearchMap key={mapRevision} initialVillas={initialMatches} villas={areaMatches} propertyQuery={propertyQuery} onSearchArea={setArea} />}
+        <section className={featured ? undefined : styles.resultsPanel} aria-label={featured ? 'Featured stays' : 'Search results'}>
+        <div className={`results-toolbar ${featured ? '' : styles.toolbar}`}>
+          {featured ? <p aria-live="polite"><strong>{matches.length}</strong> {matches.length === 1 ? 'featured stay' : 'featured stays'}</p>
+            : <h1 aria-live="polite">{matches.length} {matches.length === 1 ? 'stay' : 'stays'}{area ? ' in this area' : ''}</h1>}
           <label htmlFor="result-sort">Sort by<select id="result-sort" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Highest rated</option></select></label>
         </div>
-        {matches.length ? <div className="villa-grid results-grid">{matches.map((villa) => {
+        {area && <button className={styles.clearArea} type="button" onClick={() => {
+          setArea(null);
+          setMapRevision((revision) => revision + 1);
+        }}>Back to original search area</button>}
+        {matches.length ? <div className={`villa-grid results-grid ${featured ? '' : styles.cards}`}>{matches.map((villa) => {
           const href = '/property/' + encodeURIComponent(villa.id) + (propertyQuery ? '?' + propertyQuery : '');
           return <article className="villa-card" key={villa.id}>
             <Link href={href} className="villa-image-wrap results-image" aria-label={'View ' + villa.name}><img src={villa.image} alt={villa.name} loading="lazy" onError={(event) => { if (!event.currentTarget.src.endsWith('/hero-villa.jpg')) event.currentTarget.src = '/hero-villa.jpg'; }} /><span className="villa-tag">{villa.tag}</span></Link>
@@ -73,12 +113,18 @@ function SearchResults({ featured = false }: { featured?: boolean }) {
             <div className="villa-features"><span><BedDouble size={14} />{villa.bedrooms} bedrooms</span><span><Users size={14} />Up to {villa.maxGuests} guests</span></div>
             <div className="villa-meta"><div className="pricing-block"><div className="rate-per-night"><strong>{villa.currency}{formatINR(villa.pricePerNight)}</strong><span> / night</span></div>{!featured && <span className="results-subtotal">{villa.currency}{formatINR(villa.pricePerNight * nights)} for {nights} nights · fees extra</span>}</div><Link className="reserve-card-btn" href={href}>View stay <ArrowRight size={14} /></Link></div>
           </article>;
-        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>No villas match this search</h2><p>Try another destination, fewer guests or fewer bedrooms.</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all Maharashtra villas <ArrowRight size={16} /></Link></div>}
-      </>}
+        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{area ? 'No stays in this area' : 'No stays match this search'}</h2><p>{area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all stays <ArrowRight size={16} /></Link></div>}
+        </section>
+      </div>}
     </main>
   </div>;
 }
 
 export function VillaResultsPage({ featured = false }: { featured?: boolean }) {
-  return <Suspense fallback={<main className="results-main" aria-live="polite">Loading your villa search…</main>}><SearchResults featured={featured} /></Suspense>;
+  return <Suspense fallback={<main className="results-main" aria-live="polite">Loading stays…</main>}><SearchResultsRoute featured={featured} /></Suspense>;
+}
+
+function SearchResultsRoute({ featured }: { featured: boolean }) {
+  const search = useSearchParams().toString();
+  return <SearchResults key={search} search={search} featured={featured} />;
 }

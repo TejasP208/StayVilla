@@ -55,3 +55,46 @@ export const maharashtraGuides = [
     "source": "https://maharashtratourism.gov.in/nature/igatpuri/"
   }
 ] as const;
+
+export const destinationPhotos = [
+  {
+    destination: 'Lonavala',
+    image: '/photos/lonavala.webp',
+    subject: 'Hills and valleys seen from Tiger Point in Lonavala',
+    photographer: 'Sunishu5',
+    source: 'https://commons.wikimedia.org/wiki/File:Tiger_Point_Lonavala.jpg',
+    license: 'CC0 1.0',
+  },
+  {
+    destination: 'Alibaug',
+    image: '/photos/alibaug.webp',
+    subject: 'Sunset at Varsoli Beach in Alibaug',
+    photographer: 'Vedant Agrawal',
+    source: 'https://unsplash.com/photos/8FeUafytiVM',
+    license: 'Unsplash License',
+  },
+  {
+    destination: 'Karjat',
+    image: '/photos/karjat.webp',
+    subject: 'A lake surrounded by hills in Karjat',
+    photographer: 'Gaurav Nik',
+    source: 'https://www.pexels.com/photo/14042592/',
+    license: 'Pexels License',
+  },
+  {
+    destination: 'Mahabaleshwar',
+    image: '/photos/mahabaleshwar.webp',
+    subject: 'Venna Lake',
+    photographer: 'Rituvinay',
+    source: 'https://commons.wikimedia.org/wiki/File:Venna_lake._Mahabaleshwar(1).jpg',
+    license: 'BY',
+  },
+  {
+    destination: 'Igatpuri',
+    image: '/photos/igatpuri.webp',
+    subject: 'Igatpuri Valley',
+    photographer: 'MeghaGokhe',
+    source: 'https://commons.wikimedia.org/wiki/File:Igatpuri_Valley.jpg',
+    license: 'BY',
+  },
+] as const;
