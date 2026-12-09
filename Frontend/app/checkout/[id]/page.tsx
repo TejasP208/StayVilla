@@ -63,6 +63,8 @@ export default function CheckoutPage() {
   const [specialRequests, setSpecialRequests] = useState('');
 
   // Payment Processing State
+  const [showPaymentOptions, setShowPaymentOptions] = useState(false);
+  const [paymentPlan, setPaymentPlan] = useState<'advance' | 'full' | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
@@ -128,8 +130,18 @@ export default function CheckoutPage() {
   const serviceFee = checkoutData?.serviceFee || Math.round((staySubtotal + mealTotal) * 0.05);
   const totalPrice = checkoutData?.totalPrice || staySubtotal + mealTotal + cleaningFee + serviceFee;
 
+  const totalPaise = Math.round(totalPrice * 100);
+  const advancePaise = Math.round(totalPaise * 0.3);
+  const amountDue = (paymentPlan === 'advance' ? advancePaise : totalPaise) / 100;
+  const balanceDue = (totalPaise - advancePaise) / 100;
+
   const handlePaySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!showPaymentOptions) {
+      setShowPaymentOptions(true);
+      return;
+    }
+    if (!paymentPlan || isProcessing) return;
     setIsProcessing(true);
 
     const refCode = `SV-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -157,6 +169,12 @@ export default function CheckoutPage() {
       guestPhone: phone,
       specialRequests: specialRequests || undefined,
       totalPrice,
+      staySubtotal,
+      cleaningFee,
+      serviceFee,
+      paymentPlan,
+      simulatedAmountPaid: amountDue,
+      simulatedBalanceDue: paymentPlan === 'advance' ? balanceDue : 0,
       currency: villa?.currency || '₹',
       status: 'Confirmed' as const,
       createdAt: new Date().toLocaleDateString('en-IN', {
@@ -247,7 +265,7 @@ export default function CheckoutPage() {
                 <div className="success-icon-badge">
                   <Check size={36} />
                 </div>
-                <h2>Payment Successful!</h2>
+                <h2>Test booking confirmed</h2>
                 <p>Generating your tax invoice &amp; booking confirmation voucher…</p>
               </div>
             ) : (
@@ -309,8 +327,11 @@ export default function CheckoutPage() {
                         <input
                           type="tel"
                           placeholder="Enter your mobile number"
+                          inputMode="numeric"
+                          pattern="[0-9]{10}"
+                          title="Enter a 10-digit phone number"
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
+                          onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
                           required
                         />
                       </div>
@@ -338,22 +359,33 @@ export default function CheckoutPage() {
 
                 {/* 3. FINAL PAY ACTION */}
                 <div className="checkout-pay-action-box">
-                  <div className="pay-security-notice">
-                    <Lock size={15} className="text-forest" />
-                    <span>Safe &amp; Secure 256-Bit SSL Encrypted Payment</span>
-                  </div>
+                  <p className="checkout-terms-note">Demo checkout. No money will be collected.</p>
+                  {showPaymentOptions && (
+                    <fieldset className="checkout-payment-options">
+                      <legend>Choose how to pay</legend>
+                      <label>
+                        <input type="radio" name="payment-plan" value="advance" autoFocus required disabled={isProcessing} checked={paymentPlan === 'advance'} onChange={() => setPaymentPlan('advance')} />
+                        <span><strong>Pay 30% advance to confirm</strong><small>₹{formatINR(advancePaise / 100)} now · ₹{formatINR(balanceDue)} remaining</small></span>
+                      </label>
+                      <label>
+                        <input type="radio" name="payment-plan" value="full" required disabled={isProcessing} checked={paymentPlan === 'full'} onChange={() => setPaymentPlan('full')} />
+                        <span><strong>Pay full online</strong><small>₹{formatINR(totalPaise / 100)} now · No balance remaining</small></span>
+                      </label>
+                    </fieldset>
+                  )}
 
                   <button
                     type="submit"
                     className="prop-confirm-reservation-btn checkout-pay-btn"
-                    disabled={isProcessing}
+                    disabled={isProcessing || (showPaymentOptions && !paymentPlan)}
+                    aria-expanded={showPaymentOptions}
                     id="checkout-pay-btn"
                   >
                     <CreditCard size={18} />
                     <span>
                       {isProcessing
-                        ? 'Processing Payment with Gateway…'
-                        : `Pay ₹${formatINR(totalPrice)} & Confirm Stay`}
+                        ? 'Confirming test booking…'
+                        : (paymentPlan ? `Pay ₹${formatINR(amountDue)} & Confirm Stay` : 'Pay now')}
                     </span>
                   </button>
 

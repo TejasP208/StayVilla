@@ -43,6 +43,12 @@ interface Booking {
   gstNumber?: string;
   companyName?: string;
   totalPrice: number;
+  staySubtotal?: number;
+  cleaningFee?: number;
+  serviceFee?: number;
+  paymentPlan?: 'advance' | 'full';
+  simulatedAmountPaid?: number;
+  simulatedBalanceDue?: number;
   currency: string;
   status: 'Confirmed' | 'Completed' | 'Cancelled';
   createdAt: string;
@@ -122,119 +128,110 @@ export default function BookingDetailPage() {
     };
   }, [bookingId]);
 
+  const advance = booking?.paymentPlan === 'advance' &&
+    typeof booking.simulatedAmountPaid === 'number' &&
+    typeof booking.simulatedBalanceDue === 'number'
+    ? { paid: booking.simulatedAmountPaid, due: booking.simulatedBalanceDue }
+    : null;
+
   const handleDownloadInvoice = () => {
     if (!booking) return;
 
-    const matchedVilla = getEffectiveVillaById(booking.villaId) || getVillaById(booking.villaId);
-    const effectiveVillaImage = matchedVilla?.image || villa?.image || booking.villaImage;
+    const escape = (value: string) => value.replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character] ?? character);
+    const amount = (value: number) => escape(booking.currency + formatINR(value));
+    const title = advance ? 'Advance payment summary' : 'Booking invoice';
+    const { staySubtotal, cleaningFee, serviceFee } = booking;
+    const meals = booking.mealPrice || 0;
+    const charges: [string, number][] = typeof staySubtotal === 'number' &&
+      typeof cleaningFee === 'number' && typeof serviceFee === 'number' &&
+      Math.round((staySubtotal + cleaningFee + serviceFee + meals) * 100) === Math.round(booking.totalPrice * 100)
+      ? [['Accommodation', staySubtotal], ['Cleaning fee', cleaningFee], ['Service fee', serviceFee]]
+      : [['Stay and fees', booking.totalPrice]];
+    if (charges.length > 1 && meals > 0) charges.splice(1, 0, ['Meal plan', meals]);
 
-    const staySubtotal = villa
-      ? villa.pricePerNight * booking.nights
-      : Math.round((booking.totalPrice - (booking.mealPrice || 0)) / 1.05 - 3500);
-    const mealTotal = booking.mealPrice || 0;
-    const subtotal = staySubtotal + mealTotal;
-    const cleaningFee = 3500;
-    const serviceFee = Math.round(subtotal * 0.05);
-
-    const invoiceHTML = `
-<!DOCTYPE html>
+    const invoiceHTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Invoice ${booking.reference} - Bookstay</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title} | ${escape(booking.reference)}</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fff; color: #1a1a1a; padding: 48px; max-width: 800px; margin: 0 auto; }
-    .inv-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1a3c34; padding-bottom: 24px; margin-bottom: 32px; }
-    .inv-brand { font-size: 28px; font-weight: 700; color: #1a3c34; letter-spacing: -0.5px; }
-    .inv-brand small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 2px; text-transform: uppercase; color: #888; margin-top: 2px; }
-    .inv-billed-to { margin-top: 12px; font-size: 12.5px; line-height: 1.5; color: #444; }
-    .inv-billed-to strong { color: #1a3c34; }
-    .inv-ref { text-align: right; }
-    .inv-ref h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 4px; }
-    .inv-ref p { font-size: 22px; font-weight: 700; color: #1a3c34; }
-    .inv-date { font-size: 12px; color: #888; margin-top: 4px; }
-    .inv-villa { background: #f8f6f1; padding: 20px 24px; border-radius: 12px; margin-bottom: 28px; display: flex; align-items: center; gap: 20px; }
-    .inv-villa-img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); flex-shrink: 0; }
-    .inv-villa h3 { font-size: 22px; margin-bottom: 4px; color: #1a3c34; }
-    .inv-villa p { font-size: 13px; color: #666; }
-    .inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 28px; }
-    .inv-grid .inv-cell label { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: #999; font-weight: 700; margin-bottom: 4px; }
-    .inv-grid .inv-cell span { font-size: 14px; font-weight: 600; color: #1a1a1a; }
-    .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; }
-    .inv-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #999; font-weight: 700; padding: 10px 0; border-bottom: 1px solid #e0e0e0; }
-    .inv-table td { padding: 12px 0; font-size: 14px; border-bottom: 1px solid #f0f0f0; }
-    .inv-table td:last-child { text-align: right; font-weight: 600; }
-    .inv-table th:last-child { text-align: right; }
-    .inv-total { display: flex; justify-content: flex-end; margin-bottom: 40px; }
-    .inv-total-box { background: #1a3c34; color: white; padding: 16px 28px; border-radius: 10px; text-align: right; }
-    .inv-total-box label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; }
-    .inv-total-box span { font-size: 26px; font-weight: 700; font-family: Georgia, serif; }
-    .inv-footer { border-top: 1px solid #e0e0e0; padding-top: 20px; text-align: center; color: #aaa; font-size: 11px; }
-    .inv-status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-left: 12px; }
-    .inv-status.confirmed { background: #dcfce7; color: #16a34a; }
-    .inv-status.completed { background: #e2e8f0; color: #475569; }
-    .inv-status.cancelled { background: #fee2e2; color: #dc2626; }
-    @media print { body { padding: 24px; } }
+    * { box-sizing: border-box; }
+    body { max-width: 780px; margin: auto; padding: 36px 24px; color: #182622; font: 14px/1.5 Arial, sans-serif; }
+    header { border-bottom: 2px solid #1a4336; padding-bottom: 18px; margin-bottom: 22px; }
+    .brand { display: block; width: 100px; height: auto; margin-bottom: 10px; }
+    h1 { margin: 4px 0; font-size: 28px; line-height: 1.2; }
+    h2 { margin: 0 0 5px; font-size: 17px; }
+    p { margin: 0 0 4px; overflow-wrap: anywhere; }
+    .muted { color: #46564e; }
+    .details { display: flex; flex-wrap: wrap; gap: 20px 40px; margin-bottom: 24px; }
+    .details section { flex: 1 1 215px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #d9e1dc; text-align: left; }
+    thead th { background: #edf2ef; }
+    .amount { width: 34%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tfoot th { font-weight: 700; }
+    .balance { color: #fff; background: #1a4336; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    footer { margin-top: 24px; color: #46564e; font-size: 12px; }
+    .invoice-signoff {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      padding: 18px 12px;
+      border-top: 1px solid #d9e1dc;
+      text-align: center;
+      color: #1a4336;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .invoice-signoff strong { font-size: 20px; line-height: 1.25; }
+    .invoice-signoff p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; } .invoice-signoff .signoff-brand { font-size: 16px; }
+    @page { margin: 16mm; }
+    @media print { body { padding: 0; } tr, .details, footer { break-inside: avoid; } }
   </style>
 </head>
 <body>
-  <div class="inv-header">
-    <div>
-      <div class="inv-brand"><img src="${typeof window !== 'undefined' ? window.location.origin : ''}/bookstay-logo.png" alt="Bookstay" style="height:68px;width:auto;display:block;margin-bottom:4px;" /></div>
-      ${
-        booking.guestName
-          ? `<div class="inv-billed-to">
-              <strong>Billed To:</strong> ${booking.guestName} ${booking.companyName ? `(${booking.companyName})` : ''}<br/>
-              ${booking.guestEmail ? `${booking.guestEmail}` : ''} ${booking.guestPhone ? `| ${booking.guestPhone}` : ''}
-              ${booking.gstNumber ? `<br/><strong>GSTIN:</strong> ${booking.gstNumber}` : ''}
-            </div>`
-          : ''
-      }
-    </div>
-    <div class="inv-ref">
-      <h2>Tax Invoice</h2>
-      <p>${booking.reference}</p>
-      <div class="inv-date">Issued: ${booking.createdAt}</div>
-    </div>
+  <header>
+    <img class="brand" src="${window.location.origin}/bookstay-logo.png" width="1111" height="757" alt="Bookstay" />
+    <h1>${title}</h1>
+    <p class="muted">Booking ${escape(booking.reference)} · ${escape(booking.createdAt)}</p>
+  </header>
+  <div class="details">
+    <section>
+      <h2>Stay details</h2>
+      <p>${escape(booking.villaName)}</p>
+      <p>${escape(booking.villaLocation)}</p>
+      <p>Check-in ${escape(booking.checkIn)} · Check-out ${escape(booking.checkOut)}</p>
+      <p>${booking.nights} night(s) · ${booking.guests} guest(s)</p>
+    </section>
+    ${booking.guestName ? `<section>
+      <h2>Billed to</h2>
+      <p>${escape(booking.guestName)}</p>
+      ${booking.companyName ? `<p>${escape(booking.companyName)}</p>` : ''}
+      ${booking.guestEmail ? `<p>${escape(booking.guestEmail)}</p>` : ''}
+      ${booking.guestPhone ? `<p>${escape(booking.guestPhone)}</p>` : ''}
+    </section>` : ''}
   </div>
-
-  <div class="inv-villa">
-    ${effectiveVillaImage ? `<img src="${effectiveVillaImage}" alt="${booking.villaName}" class="inv-villa-img" />` : ''}
-    <div>
-      <h3>${booking.villaName} <span class="inv-status ${booking.status.toLowerCase()}">${booking.status}</span></h3>
-      <p>📍 ${booking.villaLocation}</p>
-    </div>
-  </div>
-
-  <div class="inv-grid">
-    <div class="inv-cell"><label>Check-in</label><span>${booking.checkIn}</span></div>
-    <div class="inv-cell"><label>Check-out</label><span>${booking.checkOut}</span></div>
-    <div class="inv-cell"><label>Duration</label><span>${booking.nights} Nights</span></div>
-    <div class="inv-cell"><label>Guests</label><span>${booking.adults} Adults${booking.children > 0 ? `, ${booking.children} Children` : ''}</span></div>
-  </div>
-
-  <table class="inv-table">
-    <thead><tr><th>Description</th><th>Amount</th></tr></thead>
-    <tbody>
-      <tr><td>Villa Stay — ${villa ? villa.currency : booking.currency}${villa ? formatINR(villa.pricePerNight) : '—'} × ${booking.nights} nights</td><td>${booking.currency}${formatINR(staySubtotal)}</td></tr>
-      ${booking.mealPlan === 'with-food' ? `<tr><td>Royal Gourmet Dining &amp; Private Chef Plan (${booking.guests} guests × ${booking.nights} nights)</td><td>${booking.currency}${formatINR(mealTotal)}</td></tr>` : '<tr><td>Dining Plan — Villa Stay Only (No Meals)</td><td>₹0</td></tr>'}
-      <tr><td>Cleaning &amp; Maintenance Fee</td><td>${booking.currency}${formatINR(cleaningFee)}</td></tr>
-      <tr><td>Bookstay Concierge Fee (5%)</td><td>${booking.currency}${formatINR(serviceFee)}</td></tr>
-    </tbody>
+  <table>
+    <thead><tr><th scope="col">Description</th><th scope="col" class="amount">Amount (INR)</th></tr></thead>
+    <tbody>${charges.map(([name, value]) => `<tr><td>${name}</td><td class="amount">${amount(value)}</td></tr>`).join('')}</tbody>
+    <tfoot>
+      <tr><th scope="row">Booking total</th><td class="amount">${amount(booking.totalPrice)}</td></tr>
+      ${advance ? `
+        <tr><th scope="row">30% advance (simulated)</th><td class="amount">${amount(advance.paid)}</td></tr>
+        <tr class="balance"><th scope="row">Remaining balance</th><td class="amount">${amount(advance.due)}</td></tr>
+      ` : ''}
+    </tfoot>
   </table>
-
-  <div class="inv-total">
-    <div class="inv-total-box">
-      <label>Total Amount (INR)</label>
-      <span>${booking.currency}${formatINR(booking.totalPrice)}</span>
+  <footer>
+    <p>Demo booking document. No payment was collected.</p>
+    <div class="invoice-signoff">
+      <strong>Enjoy your stay!</strong>
+      <p>Thank you for choosing <span class="signoff-brand">Bookstay</span>.</p>
     </div>
-  </div>
-
-  <div class="inv-footer">
-    <p>Bookstay Luxury Hospitality Pvt. Ltd. · GSTIN: 27AABCS1234C1Z5 · CIN: U55101MH2022PTC384512</p>
-    <p style="margin-top:6px">This is a computer-generated invoice and does not require a physical signature.</p>
-  </div>
+  </footer>
 </body>
 </html>`;
 
@@ -242,7 +239,15 @@ export default function BookingDetailPage() {
     if (printWindow) {
       printWindow.document.write(invoiceHTML);
       printWindow.document.close();
-      setTimeout(() => printWindow.print(), 400);
+      const logo = printWindow.document.querySelector<HTMLImageElement>('.brand');
+      const print = () => {
+        if (!printWindow.closed) printWindow.print();
+      };
+      if (!logo || logo.complete) {
+        print();
+      } else {
+        logo.decode().then(print, print);
+      }
     }
   };
 
@@ -330,7 +335,7 @@ export default function BookingDetailPage() {
             className="bd-download-invoice-btn"
             onClick={handleDownloadInvoice}
           >
-            <Download size={15} /> Download Tax Invoice (PDF)
+            <Download size={15} /> {advance ? 'Download Advance Summary (PDF)' : 'Download Invoice (PDF)'}
           </button>
         </div>
 
@@ -409,6 +414,13 @@ export default function BookingDetailPage() {
               <span>Total (INR)</span>
               <span>{booking.currency}{formatINR(booking.totalPrice)}</span>
             </div>
+            {advance && <>
+              <div className="bd-price-row"><span>30% advance paid (simulated)</span><span>{booking.currency}{formatINR(advance.paid)}</span></div>
+              <div className="bd-price-row bd-price-total">
+                <span>Remaining balance (INR)</span>
+                <span>{booking.currency}{formatINR(advance.due)}</span>
+              </div>
+            </>}
           </div>
         </div>
 
@@ -464,7 +476,7 @@ export default function BookingDetailPage() {
             className="bd-download-btn"
             onClick={handleDownloadInvoice}
           >
-            <Download size={16} /> Download Invoice
+            <Download size={16} /> {advance ? 'Download Advance Summary' : 'Download Invoice'}
           </button>
           <a href="/" className="bd-home-btn">
             <ArrowLeft size={16} /> Back to Bookstay
