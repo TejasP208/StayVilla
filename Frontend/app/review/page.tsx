@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Star } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 type ReviewBooking = {
@@ -35,7 +36,7 @@ export default function ReviewPage() {
   const [message, setMessage] = useState('');
   const [saved, setSaved] = useState(false);
 
-  function lookup(event: FormEvent<HTMLFormElement>) {
+  async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const number = normalizePhone(phone);
     setMessage('');
@@ -44,7 +45,9 @@ export default function ReviewPage() {
       return;
     }
     try {
-      const matches = readList<ReviewBooking>('bookstay-bookings').filter(booking =>
+      const { data } = await supabase.from('guest_bookings').select('booking');
+      const cloudBookings = (data ?? []).map(row => row.booking as ReviewBooking);
+      const matches = [...cloudBookings, ...readList<ReviewBooking>('bookstay-bookings')].filter(booking =>
         (booking.status === 'Confirmed' || booking.status === 'Completed') &&
         typeof booking.guestPhone === 'string' && normalizePhone(booking.guestPhone) === number
       );

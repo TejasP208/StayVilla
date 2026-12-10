@@ -1,5 +1,6 @@
 'use client';
 
+import { supabase } from '@/lib/supabase';
 import { SightseeingCarousel } from '@/components/SightseeingCarousel';
 import { destinationPhotos } from '@/lib/destination-photos';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -33,7 +34,6 @@ import {
   LogOut,
   LogIn,
   Edit3,
-  Award,
   Trash2,
   Mail,
   Phone,
@@ -103,7 +103,6 @@ interface UserProfile {
   email: string;
   phone: string;
   country: string;
-  tier: string;
   memberSince: string;
   completedStays: number;
 }
@@ -193,15 +192,14 @@ export default function Home() {
   const router = useRouter();
 
   // Authentication & User Profile State
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile>({
-    name: 'Aarav Mehta',
-    email: 'aarav.mehta@bookstay.in',
-    phone: '+91 9167914640',
+    name: '',
+    email: '',
+    phone: '',
     country: 'India',
-    tier: 'Connoisseur Club',
-    memberSince: 'March 2023',
-    completedStays: 4,
+    memberSince: '',
+    completedStays: 0,
   });
 
   // Modal Views State
@@ -209,7 +207,6 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [myBookingsOpen, setMyBookingsOpen] = useState(false);
   const [viewProfileOpen, setViewProfileOpen] = useState(false);
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [activeBookingsTab, setActiveBookingsTab] = useState<'all' | 'upcoming' | 'past'>('all');
 
   // Profile Edit State
@@ -228,8 +225,6 @@ export default function Home() {
 
   // Date selection state
   const today = useMemo(() => startOfToday(), []);
-  const defaultCheckIn = useMemo(() => addDays(today, 14), [today]);
-  const defaultCheckOut = useMemo(() => addDays(today, 21), [today]);
 
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
@@ -252,8 +247,6 @@ export default function Home() {
   const [lastCreatedBookingRef, setLastCreatedBookingRef] = useState<string>('');
 
   // Login Form state
-  const [loginEmail, setLoginEmail] = useState('aarav.mehta@bookstay.in');
-  const [loginName, setLoginName] = useState('Aarav Mehta');
 
   // Search bar ref for click outside
   const searchBarRef = useRef<HTMLDivElement>(null);
@@ -310,21 +303,23 @@ export default function Home() {
     window.addEventListener('bookstay-bookings-updated', loadDynamicData);
     window.addEventListener('bookstay-destinations-updated', loadDynamicData);
     window.addEventListener('storage', loadDynamicData);
-    try {
-      const storedAuth = localStorage.getItem('bookstay-is-logged-in');
-      const storedUser = localStorage.getItem('bookstay-user');
-      if (storedAuth === 'false') {
-        setMenuOpen(false);
-    setIsLoggedIn(false);
-      } else if (storedAuth === 'true') {
-        setIsLoggedIn(true);
-      }
-      if (storedUser) {
-        const parsed = JSON.parse(storedUser);
-        setUserProfile(parsed);
-        setProfileForm(parsed);
-      }
-    } catch {}
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      setIsLoggedIn(Boolean(user));
+      if (!user) return;
+      const name = [user.user_metadata.full_name, user.user_metadata.name]
+        .find(value => typeof value === 'string' && value.trim())?.trim();
+      const profile = {
+        name: name || user.email?.split('@')[0] || 'Guest',
+        email: user.email || '',
+        phone: user.phone ? '+' + user.phone.replace(/^\+/, '') : '',
+        country: 'India',
+        completedStays: 0,
+        memberSince: user.created_at ? format(new Date(user.created_at), 'MMMM yyyy') : '',
+      };
+      setUserProfile(profile);
+      setProfileForm(profile);
+    });
 
     function handleClickOutside(event: MouseEvent | TouchEvent) {
       if (searchBarRef.current && !searchBarRef.current.contains(event.target as Node)) {
@@ -339,6 +334,7 @@ export default function Home() {
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside, { passive: true });
     return () => {
+      subscription.unsubscribe();
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
       window.removeEventListener('bookstay-villas-updated', loadDynamicData);
@@ -390,13 +386,10 @@ export default function Home() {
   }, []);
   const submitSearch = useCallback((overrideLocation?: string) => {
     const selection = { ...searchSelection, location: overrideLocation ?? searchSelection.location };
-    if (overrideLocation && !selection.checkIn && !selection.checkOut) {
-      selection.checkIn = format(defaultCheckIn, 'yyyy-MM-dd');
-      selection.checkOut = format(defaultCheckOut, 'yyyy-MM-dd');
-    }
-    if (!validateSearch(selection)) return;
+    const browsingWithoutDates = Boolean(overrideLocation) && !selection.checkIn && !selection.checkOut;
+    if (!browsingWithoutDates && !validateSearch(selection)) return;
     router.push('/search?' + searchParams(selection).toString());
-  }, [searchSelection, defaultCheckIn, defaultCheckOut, validateSearch, router]);
+  }, [searchSelection, validateSearch, router]);
 
   // GEOLOCATION: Enable Location Handler
   const handleEnableLocation = () => {
@@ -542,40 +535,34 @@ export default function Home() {
   }, [adults, childrenCount, roomsCount]);
 
   // Handle Logout
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setToastMessage('Could not sign out. Please try again.');
+      setSearchSent(true);
+      setTimeout(() => setSearchSent(false), 2600);
+      return;
+    }
+    setMenuOpen(false);
     setIsLoggedIn(false);
-    try {
-      localStorage.setItem('bookstay-is-logged-in', 'false');
-    } catch {}
     setToastMessage('You have been logged out.');
     setSearchSent(true);
     setTimeout(() => setSearchSent(false), 2600);
   };
 
-  // Handle Login
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoggedIn(true);
-    setUserProfile((prev) => ({
-      ...prev,
-      name: loginName || 'Aarav Mehta',
-      email: loginEmail || 'aarav.mehta@bookstay.in',
-    }));
-    setProfileForm((prev) => ({
-      ...prev,
-      name: loginName || 'Aarav Mehta',
-      email: loginEmail || 'aarav.mehta@bookstay.in',
-    }));
-    setLoginModalOpen(false);
-    setToastMessage(`Welcome back, ${loginName || 'Aarav'}!`);
-    setSearchSent(true);
-    setTimeout(() => setSearchSent(false), 3000);
-  };
-
   // Handle Save Profile Changes
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setUserProfile({ ...profileForm });
+    const name = profileForm.name.trim();
+    if (!name) return;
+    const { error } = await supabase.auth.updateUser({ data: { full_name: name } });
+    if (error) {
+      setToastMessage('Could not save your profile. Please try again.');
+      setSearchSent(true);
+      setTimeout(() => setSearchSent(false), 2800);
+      return;
+    }
+    setUserProfile(current => ({ ...current, name }));
     setProfileSavedToast(true);
     setTimeout(() => setProfileSavedToast(false), 2800);
   };
@@ -692,7 +679,6 @@ export default function Home() {
                     <div className="profile-heading">
                       <strong>{userProfile.name}</strong>
                       <span>{userProfile.email}</span>
-                      <small className="member-tier-tag">{userProfile.tier}</small>
                     </div>
                     <button
                       type="button"
@@ -1786,9 +1772,6 @@ export default function Home() {
                 <div className="member-banner-info">
                   <div className="member-name-row">
                     <h3>{userProfile.name}</h3>
-                    <span className="tier-badge">
-                      <Award size={14} /> {userProfile.tier}
-                    </span>
                   </div>
                   <p>{userProfile.email}</p>
                   <span className="member-since">Member since {userProfile.memberSince} · {bookings.length} {bookings.length === 1 ? 'stay' : 'stays'} booked</span>
@@ -1883,73 +1866,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* LOGIN MODAL */}
-      {loginModalOpen && (
-        <div className="modal-backdrop" onClick={() => setLoginModalOpen(false)}>
-          <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="modal-close-btn"
-              onClick={() => setLoginModalOpen(false)}
-              aria-label="Close"
-            >
-              <X size={20} />
-            </button>
-
-            <div className="auth-modal-header">
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
-                <BookstayLogo variant="dark" height={60} />
-              </div>
-              <h2>Welcome to Bookstay Maharashtra</h2>
-              <p>Log in to access your Maharashtra bookings, saved stays and local getaway plans.</p>
-            </div>
-
-            <form onSubmit={handleLoginSubmit} className="auth-form">
-              <div className="form-field">
-                <label>Your Name</label>
-                <input
-                  type="text"
-                  placeholder="Aarav Mehta"
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-field">
-                <label>Email Address</label>
-                <input
-                  type="email"
-                  placeholder="aarav.mehta@bookstay.in"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  required
-                />
-              </div>
-
-              <button type="submit" className="modal-primary-btn" style={{ marginTop: '12px' }}>
-                <LogIn size={16} /> Log In as {loginName || 'Aarav'}
-              </button>
-
-              <button
-                type="button"
-                className="quick-demo-btn"
-                onClick={() => {
-                  setLoginName('Aarav Mehta');
-                  setLoginEmail('aarav.mehta@bookstay.in');
-                  setIsLoggedIn(true);
-                  setLoginModalOpen(false);
-                  setToastMessage('Welcome back, Aarav Mehta!');
-                  setSearchSent(true);
-                  setTimeout(() => setSearchSent(false), 3000);
-                }}
-              >
-                1-Click Demo Login (Aarav Mehta)
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

@@ -18,6 +18,7 @@ import {
 
 import { getVillaById } from '@/lib/villas';
 import { getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 interface Booking {
@@ -81,6 +82,23 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (bookingId.startsWith('guest-')) {
+      let active = true;
+      setBooking(null);
+      setVilla(null);
+      setLoading(true);
+      void supabase.from('guest_bookings').select('booking').eq('id', bookingId).maybeSingle().then(({ data }) => {
+        if (!active) return;
+        if (data) {
+          const syncedBooking = syncBookingWithEffectiveVilla(data.booking as Booking);
+          setBooking(syncedBooking);
+          setVilla(getEffectiveVillaById(syncedBooking.villaId) ?? null);
+        }
+        setLoading(false);
+      });
+      return () => { active = false; };
+    }
+
     const loadBookingData = () => {
       try {
         const storedData = localStorage.getItem(`bookstay-booking-${bookingId}`);

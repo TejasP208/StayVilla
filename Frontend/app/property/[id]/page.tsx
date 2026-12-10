@@ -11,7 +11,6 @@ import {
   BedDouble,
   Bath,
   Users,
-  Heart,
   Share2,
   Check,
   Calendar as CalendarIcon,
@@ -153,8 +152,7 @@ export default function PropertyDetailPage() {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
 
-  // Wishlist / Share state
-  const [isSaved, setIsSaved] = useState(false);
+  // Share state
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Reservation Confirmation Modal
@@ -179,31 +177,6 @@ export default function PropertyDetailPage() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  // Saved villas from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('bookstay-saved');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed[villa.id]) setIsSaved(true);
-      }
-    } catch {
-      // ignore
-    }
-  }, [villa.id]);
-
-  const toggleSave = () => {
-    try {
-      const saved = localStorage.getItem('bookstay-saved');
-      const parsed = saved ? JSON.parse(saved) : {};
-      parsed[villa.id] = !parsed[villa.id];
-      localStorage.setItem('bookstay-saved', JSON.stringify(parsed));
-      setIsSaved(!isSaved);
-    } catch {
-      setIsSaved(!isSaved);
-    }
-  };
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -333,15 +306,6 @@ export default function PropertyDetailPage() {
             >
               {copiedLink ? <Check size={16} color="#16a34a" /> : <Share2 size={16} />}
               <span>{copiedLink ? 'Link Copied!' : 'Share'}</span>
-            </button>
-            <button
-              type="button"
-              className={`prop-action-btn ${isSaved ? 'saved' : ''}`}
-              onClick={toggleSave}
-              title={isSaved ? 'Saved to Wishlist' : 'Save to Wishlist'}
-            >
-              <Heart size={16} fill={isSaved ? '#c8a46a' : 'none'} color={isSaved ? '#c8a46a' : 'currentColor'} />
-              <span>{isSaved ? 'Saved' : 'Save'}</span>
             </button>
           </div>
         </div>

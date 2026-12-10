@@ -8,5 +8,8 @@
     "start": "npm --prefix Frontend run start",
     "lint": "npm --prefix Frontend run lint",
     "typecheck": "npm --prefix Frontend run typecheck"
+  },
+  "dependencies": {
+    "wrangler": "^4.172.1"
   }
 }

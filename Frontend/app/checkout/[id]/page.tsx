@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  ShieldCheck,
   Lock,
   User,
   Mail,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react';
 import { allVillas, formatINR, Villa, getVillaById } from '@/lib/villas';
 import { getEffectiveVillaById } from '@/lib/admin-store';
+import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 interface PendingCheckout {
@@ -56,11 +56,82 @@ export default function CheckoutPage() {
   const [loading, setLoading] = useState(true);
 
   // Form Fields
-  const [firstName, setFirstName] = useState('Aarav');
-  const [lastName, setLastName] = useState('Mehta');
-  const [email, setEmail] = useState('aarav.mehta@bookstay.in');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
+
+  const editedGuestFields = useRef({ firstName: false, lastName: false, email: false });
+
+  useEffect(() => {
+    let cancelled = false;
+    void supabase.auth.getUser().then(({ data: { user }, error }) => {
+      if (cancelled || error || !user) return;
+      const metadata = user.user_metadata ?? {};
+      const name = [metadata.full_name, metadata.name]
+        .find(value => typeof value === 'string' && value.trim());
+      const [givenName = '', ...familyNames] = name?.trim().split(/\s+/) ?? [];
+      const fields = editedGuestFields.current;
+      if (!fields.firstName) setFirstName(givenName);
+      if (!fields.lastName) setLastName(familyNames.join(' '));
+      if (!fields.email) setEmail(user.email ?? '');
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const [verifiedPhone, setVerifiedPhone] = useState('');
+  const [otpRequest, setOtpRequest] = useState<{ phone: string; type: 'sms' | 'phone_change' } | null>(null);
+  const [otp, setOtp] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState('');
+  const mobile = '+91' + phone;
+  const phoneVerified = verifiedPhone === mobile;
+
+  async function sendCheckoutOtp() {
+    if (phone.length !== 10 || otpBusy) return;
+    setOtpBusy(true);
+    setCheckoutMessage('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentPhone = session?.user.phone;
+      if (session?.user.phone_confirmed_at && currentPhone?.replace(/^\+/, '') === mobile.slice(1)) {
+        setVerifiedPhone(mobile);
+        return;
+      }
+      if (session && currentPhone) {
+        setCheckoutMessage('Use your account’s verified number, or sign out to book with a different number.');
+        return;
+      }
+      const { error } = session
+        ? await supabase.auth.updateUser({ phone: mobile })
+        : await supabase.auth.signInWithOtp({ phone: mobile, options: { data: { full_name: [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') } } });
+      if (error) throw error;
+      setOtp('');
+      setOtpRequest({ phone: mobile, type: session ? 'phone_change' : 'sms' });
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : 'Could not send the code. Try again.');
+    } finally {
+      setOtpBusy(false);
+    }
+  }
+
+  async function verifyCheckoutOtp() {
+    if (!otpRequest || otpRequest.phone !== mobile || otp.length !== 6 || otpBusy) return;
+    setOtpBusy(true);
+    setCheckoutMessage('');
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: mobile, token: otp, type: otpRequest.type });
+      if (error) throw error;
+      setVerifiedPhone(mobile);
+      setOtpRequest(null);
+      setOtp('');
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : 'Could not verify the code.');
+    } finally {
+      setOtpBusy(false);
+    }
+  }
 
   // Payment Processing State
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);
@@ -87,17 +158,6 @@ export default function CheckoutPage() {
         }
       }
 
-      // Pre-fill user profile if logged in
-      const userProfileStr = localStorage.getItem('bookstay-user');
-      if (userProfileStr) {
-        const profile = JSON.parse(userProfileStr);
-        if (profile.name) {
-          const parts = profile.name.split(' ');
-          setFirstName(parts[0] || 'Aarav');
-          setLastName(parts.slice(1).join(' ') || 'Mehta');
-        }
-        if (profile.email) setEmail(profile.email);
-      }
     } catch {
       // ignore
     }
@@ -135,17 +195,21 @@ export default function CheckoutPage() {
   const amountDue = (paymentPlan === 'advance' ? advancePaise : totalPaise) / 100;
   const balanceDue = (totalPaise - advancePaise) / 100;
 
-  const handlePaySubmit = (e: React.FormEvent) => {
+  const handlePaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!showPaymentOptions) {
       setShowPaymentOptions(true);
       return;
     }
     if (!paymentPlan || isProcessing) return;
+    if (!phoneVerified) {
+      setCheckoutMessage('Verify your mobile number before continuing.');
+      return;
+    }
     setIsProcessing(true);
 
     const refCode = `SV-${Math.floor(100000 + Math.random() * 900000)}`;
-    const newBookingId = `b-${Date.now()}`;
+    const newBookingId = `guest-${crypto.randomUUID()}`;
     const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
 
     const confirmedBooking = {
@@ -185,47 +249,16 @@ export default function CheckoutPage() {
     };
 
     try {
-      // Store in individual cache for /booking/[id]
-      localStorage.setItem(
-        `bookstay-booking-${newBookingId}`,
-        JSON.stringify({
-          booking: confirmedBooking,
-          villa: villa
-            ? {
-                id: villa.id,
-                name: villa.name,
-                description: villa.description,
-                bedrooms: villa.bedrooms,
-                bathrooms: villa.bathrooms,
-                maxGuests: villa.maxGuests,
-                rating: villa.rating,
-                reviewsCount: villa.reviewsCount,
-                pricePerNight: villa.pricePerNight,
-                currency: villa.currency,
-              }
-            : null,
-        })
-      );
-
-      // Store in all bookings list for /my-bookings
-      const existing = localStorage.getItem('bookstay-bookings');
-      const list = existing ? JSON.parse(existing) : [];
-      list.unshift(confirmedBooking);
-      localStorage.setItem('bookstay-bookings', JSON.stringify(list));
-
-      // Clean pending checkout
-      localStorage.removeItem('bookstay-pending-checkout');
-    } catch (err) {
-      console.error('Failed to save booking', err);
-    }
-
-    setTimeout(() => {
-      setIsProcessing(false);
+      const { error } = await supabase.rpc('save_bookstay_demo_booking', { booking_data: confirmedBooking });
+      if (error) throw error;
+      try { localStorage.removeItem('bookstay-pending-checkout'); } catch {}
       setPaymentSuccess(true);
-      setTimeout(() => {
-        router.push(`/booking/${newBookingId}`);
-      }, 900);
-    }, 1200);
+      router.push(`/booking/${newBookingId}`);
+    } catch {
+      setCheckoutMessage('Your booking could not be saved. Check your connection and try again.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -245,7 +278,6 @@ export default function CheckoutPage() {
           </Link>
 
           <div className="prop-nav-right">
-            <span className="prop-verified-badge" title="256-Bit SSL Encrypted"><ShieldCheck size={13} /><span className="header-label-full">256-Bit SSL Encrypted</span><span className="header-label-short">SSL secured</span></span>
           </div>
         </div>
       </header>
@@ -284,9 +316,9 @@ export default function CheckoutPage() {
                         <User size={16} className="input-icon" />
                         <input
                           type="text"
-                          placeholder="e.g. Aarav"
+                          placeholder="Enter your first name"
                           value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
+                          onChange={(e) => { editedGuestFields.current.firstName = true; setFirstName(e.target.value); }}
                           required
                         />
                       </div>
@@ -298,9 +330,9 @@ export default function CheckoutPage() {
                         <User size={16} className="input-icon" />
                         <input
                           type="text"
-                          placeholder="e.g. Mehta"
+                          placeholder="Enter your last name"
                           value={lastName}
-                          onChange={(e) => setLastName(e.target.value)}
+                          onChange={(e) => { editedGuestFields.current.lastName = true; setLastName(e.target.value); }}
                           required
                         />
                       </div>
@@ -312,9 +344,9 @@ export default function CheckoutPage() {
                         <Mail size={16} className="input-icon" />
                         <input
                           type="email"
-                          placeholder="aarav.mehta@bookstay.in"
+                          placeholder="Enter your email address"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => { editedGuestFields.current.email = true; setEmail(e.target.value); }}
                           required
                         />
                       </div>
@@ -331,7 +363,14 @@ export default function CheckoutPage() {
                           pattern="[0-9]{10}"
                           title="Enter a 10-digit phone number"
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 10))}
+                          disabled={otpBusy || isProcessing}
+                          onChange={(e) => {
+                            setPhone(e.target.value.replace(/[^0-9]/g, '').slice(0, 10));
+                            setVerifiedPhone('');
+                            setOtpRequest(null);
+                            setOtp('');
+                            setCheckoutMessage('');
+                          }}
                           required
                         />
                       </div>
@@ -360,6 +399,22 @@ export default function CheckoutPage() {
                 {/* 3. FINAL PAY ACTION */}
                 <div className="checkout-pay-action-box">
                   <p className="checkout-terms-note">Demo checkout. No money will be collected.</p>
+                  <fieldset className="checkout-payment-options">
+                    <legend>Verify your mobile number</legend>
+                    <p>Use this number to sign in later and view your booking.</p>
+                    {phoneVerified ? <p role="status">Mobile number verified.</p> : <>
+                      <button type="button" className="outline-link" disabled={phone.length !== 10 || otpBusy} onClick={sendCheckoutOtp}>
+                        {otpBusy ? 'Please wait…' : otpRequest ? 'Resend code' : 'Send verification code'}
+                      </button>
+                      {otpRequest && <>
+                        <label htmlFor="checkout-otp">Six-digit code</label>
+                        <input id="checkout-otp" inputMode="numeric" autoComplete="one-time-code" value={otp}
+                          onChange={event => setOtp(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
+                        <button type="button" className="outline-link" disabled={otp.length !== 6 || otpBusy} onClick={verifyCheckoutOtp}>Verify number</button>
+                      </>}
+                    </>}
+                  </fieldset>
+                  {checkoutMessage && <p role="alert">{checkoutMessage}</p>}
                   {showPaymentOptions && (
                     <fieldset className="checkout-payment-options">
                       <legend>Choose how to pay</legend>
@@ -377,7 +432,7 @@ export default function CheckoutPage() {
                   <button
                     type="submit"
                     className="prop-confirm-reservation-btn checkout-pay-btn"
-                    disabled={isProcessing || (showPaymentOptions && !paymentPlan)}
+                    disabled={isProcessing || (showPaymentOptions && (!paymentPlan || !phoneVerified))}
                     aria-expanded={showPaymentOptions}
                     id="checkout-pay-btn"
                   >

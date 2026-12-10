@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
@@ -9,10 +9,11 @@ import {
   Check,
   Phone,
   Star,
-  Award,
   Mail,
+  Award,
   KeyRound,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 export default function LoginPage() {
@@ -26,84 +27,100 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect') || '/';
-
-  // Phone + OTP flow
+  const redirect = searchParams.get('redirect') || '/';
+  const redirectTo = /^\/(?![\/\\])/.test(redirect) ? redirect : '/';
+  const googleReturn = searchParams.get('oauth') === 'google';
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [email, setEmail] = useState('');
+  const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState('');
 
-  // Send OTP
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!phoneNumber.trim()) return;
+  function finishLogin(accessToken: string) {
+    // Let the sync request finish even if the guest navigates immediately.
+    void fetch('/api/sign-in-sync', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      keepalive: true,
+    }).catch(() => {
+      // A sync failure does not invalidate the Supabase session.
+    });
+    setSuccess(true);
+    router.replace(redirectTo);
+  }
+
+  useEffect(() => {
+    if (!googleReturn) return;
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (!data.session) {
+        setError('Google sign-in did not complete. Please try again.');
+        return;
+      }
+      finishLogin(data.session.access_token);
+    });
+    return () => { active = false; };
+  // Run once on the Google redirect.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleReturn]);
+
+  const handleSendOtp = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    setError('');
+    const digits = phoneNumber.replace(/[^0-9]/g, '');
+    const phone = digits.length === 10 ? '+91' + digits : '+' + digits;
+    if (method === 'phone' && !/^\+91[0-9]{10}$/.test(phone)) {
+      setError('Enter a 10-digit Indian mobile number.');
+      return;
+    }
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const { error } = await supabase.auth.signInWithOtp(method === 'phone' ? { phone } : { email: email.trim() });
+      if (error) throw error;
+      setPhoneNumber(phone);
+      setOtp('');
       setOtpSent(true);
-    }, 600);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not send the code.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  // Verify OTP & Login
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
     setIsLoading(true);
-
-    const userName = 'Aarav Mehta';
-    const userObj = {
-      name: userName,
-      email: 'aarav.mehta@bookstay.in',
-      phone: phoneNumber || '+91 9167914640',
-      country: 'India',
-      tier: 'Connoisseur Club',
-      memberSince: 'March 2023',
-    };
-
     try {
-      localStorage.setItem('bookstay-user', JSON.stringify(userObj));
-      localStorage.setItem('bookstay-is-logged-in', 'true');
-    } catch {
-      // ignore
-    }
-
-    setTimeout(() => {
+      const { data, error } = await supabase.auth.verifyOtp(method === 'phone'
+        ? { phone: phoneNumber, token: otp, type: 'sms' }
+        : { email: email.trim(), token: otp, type: 'email' });
+      if (error || !data.session) throw error ?? new Error('Could not verify the code.');
+      finishLogin(data.session.access_token);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not verify the code.');
+    } finally {
       setIsLoading(false);
-      setSuccess(true);
-      setTimeout(() => {
-        router.push(redirectTo);
-      }, 800);
-    }, 700);
+    }
   };
 
-  // Alternate sign-in (Google / Email) — mock login
-  const handleAlternateLogin = (method: string) => {
-    setIsLoading(true);
-
-    const userObj = {
-      name: 'Aarav Mehta',
-      email: 'aarav.mehta@bookstay.in',
-      phone: '+91 9167914640',
-      country: 'India',
-      tier: 'Connoisseur Club',
-      memberSince: 'March 2023',
-    };
-
-    try {
-      localStorage.setItem('bookstay-user', JSON.stringify(userObj));
-      localStorage.setItem('bookstay-is-logged-in', 'true');
-    } catch {
-      // ignore
+  const handleAlternateLogin = async (provider: 'google' | 'email') => {
+    setError('');
+    if (provider === 'email') {
+      setMethod(method === 'email' ? 'phone' : 'email');
+      setOtpSent(false);
+      setOtp('');
+      return;
     }
-
-    setTimeout(() => {
-      setIsLoading(false);
-      setSuccess(true);
-      setTimeout(() => {
-        router.push(redirectTo);
-      }, 600);
-    }, 500);
+    const callback = new URL('/login', window.location.origin);
+    callback.searchParams.set('oauth', 'google');
+    callback.searchParams.set('redirect', redirectTo);
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: callback.toString() } });
+    if (error) setError(error.message);
   };
 
   return (
@@ -123,7 +140,6 @@ function LoginForm() {
           </Link>
 
           <div className="prop-nav-right">
-            <span className="prop-verified-badge" title="256-Bit SSL Secured"><ShieldCheck size={13} /><span className="header-label-full">256-Bit SSL Secured</span><span className="header-label-short">SSL secured</span></span>
           </div>
         </div>
       </header>
@@ -136,9 +152,6 @@ function LoginForm() {
              ============================== */}
           <div className="login-welcome-side">
             <div className="login-welcome-content">
-              <span className="login-welcome-tag">
-                <KeyRound size={13} /> Connoisseur Club
-              </span>
               <h1>Welcome to <br />Bookstay</h1>
               <p>
                 Sign in to save your favourite stays, manage bookings and plan your Maharashtra getaway.
@@ -203,21 +216,24 @@ function LoginForm() {
                       <BookstayLogo variant="dark" height={64} />
                     </div>
                     <h2>Sign In to Bookstay</h2>
-                    <p>Enter your phone number to receive a one-time verification code</p>
+                    <p>{method === 'email' ? 'Enter your email address to receive a one-time code.' : 'Enter your mobile number to receive a one-time code.'}</p>
                   </div>
 
+                  {error && <p role="alert">{error}</p>}
                   {!otpSent ? (
                     /* STEP 1: Enter Phone Number */
                     <form onSubmit={handleSendOtp} className="login-actual-form">
                       <div className="form-field">
-                        <label>Mobile Number</label>
+                        <label htmlFor="signin-address">{method === 'email' ? 'Email address' : 'Mobile number'}</label>
                         <div className="input-with-icon">
-                          <Phone size={16} className="input-icon" />
+                          {method === 'email' ? <Mail size={16} className="input-icon" aria-hidden="true" /> : <Phone size={16} className="input-icon" aria-hidden="true" />}
                           <input
-                            type="tel"
-                            placeholder="+91 98765 43210"
-                            value={phoneNumber}
-                            onChange={(e) => setPhoneNumber(e.target.value)}
+                            id="signin-address"
+                            type={method === 'email' ? 'email' : 'tel'}
+                            autoComplete={method === 'email' ? 'email' : 'tel'}
+                            placeholder={method === 'email' ? 'you@example.com' : '+91 98765 43210'}
+                            value={method === 'email' ? email : phoneNumber}
+                            onChange={event => method === 'email' ? setEmail(event.target.value) : setPhoneNumber(event.target.value)}
                             required
                             autoFocus
                           />
@@ -229,7 +245,7 @@ function LoginForm() {
                         className="prop-confirm-reservation-btn login-submit-btn"
                         disabled={isLoading}
                       >
-                        <Phone size={17} />
+                        {method === 'email' ? <Mail size={17} aria-hidden="true" /> : <Phone size={17} aria-hidden="true" />}
                         <span>{isLoading ? 'Sending OTP…' : 'Send OTP'}</span>
                       </button>
                     </form>
@@ -238,7 +254,7 @@ function LoginForm() {
                     <form onSubmit={handleVerifyOtp} className="login-actual-form">
                       <div className="otp-sent-notice">
                         <Check size={14} />
-                        <span>OTP sent to <strong>{phoneNumber}</strong></span>
+                        <span>OTP sent to <strong>{method === 'email' ? email : phoneNumber}</strong></span>
                         <button
                           type="button"
                           className="otp-change-btn"
@@ -269,7 +285,7 @@ function LoginForm() {
                       <button
                         type="submit"
                         className="prop-confirm-reservation-btn login-submit-btn"
-                        disabled={isLoading || otp.length < 4}
+                        disabled={isLoading || otp.length !== 6}
                       >
                         <Check size={17} />
                         <span>{isLoading ? 'Verifying…' : 'Verify & Sign In'}</span>
@@ -278,7 +294,7 @@ function LoginForm() {
                       <button
                         type="button"
                         className="resend-otp-btn"
-                        onClick={() => { /* mock resend */ }}
+                        disabled={isLoading} onClick={() => void handleSendOtp()}
                       >
                         Didn&apos;t receive the code? <strong>Resend OTP</strong>
                       </button>
@@ -313,8 +329,8 @@ function LoginForm() {
                       onClick={() => handleAlternateLogin('email')}
                       disabled={isLoading}
                     >
-                      <Mail size={18} />
-                      <span>Email</span>
+                      {method === 'email' ? <Phone size={18} aria-hidden="true" /> : <Mail size={18} aria-hidden="true" />}
+                      <span>{method === 'email' ? 'Phone' : 'Email'}</span>
                     </button>
                   </div>
 

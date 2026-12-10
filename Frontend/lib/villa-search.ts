@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfToday } from 'date-fns';
+import { differenceInCalendarDays, isValid, parseISO, startOfToday } from 'date-fns';
 import { Villa, isMaharashtraVilla } from './villas';
 
 export interface VillaSearch {
@@ -19,8 +19,8 @@ export function readVillaSearch(params: { get(name: string): string | null }): V
   };
   return {
     location: (params.get('location') || '').trim(),
-    checkIn: params.get('checkIn') || format(addDays(startOfToday(), 14), 'yyyy-MM-dd'),
-    checkOut: params.get('checkOut') || format(addDays(startOfToday(), 21), 'yyyy-MM-dd'),
+    checkIn: params.get('checkIn') ?? '',
+    checkOut: params.get('checkOut') ?? '',
     adults: count('adults', 2, 1, 50), children: count('children', 0, 0, 50),
     infants: count('infants', 0, 0, 10), rooms: count('rooms', 1, 1, 20),
   };

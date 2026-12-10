@@ -182,22 +182,6 @@ export default function AdminLoginPage() {
           </span>
         </div>
 
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '12px',
-            color: '#62726d',
-            backgroundColor: '#f5f0e8',
-            padding: '5px 10px',
-            borderRadius: '20px',
-            border: '1px solid #e6ded2',
-          }}
-        >
-          <ShieldCheck size={14} color="#16a34a" />
-          <span>256-Bit SSL Secured</span>
-        </div>
       </header>
 
       {/* MAIN CONTAINER */}

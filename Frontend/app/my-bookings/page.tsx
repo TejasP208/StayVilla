@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { formatINR, getVillaById } from '@/lib/villas';
 import { getEffectiveVillas, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
+import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
 
 interface Booking {
@@ -38,102 +39,32 @@ interface Booking {
   createdAt: string;
 }
 
-const initialBookings: Booking[] = [
-  {
-    id: 'b-1',
-    reference: 'SV-849201',
-    villaId: 'the-royal-pichola',
-    villaName: 'Sahyadri Pool Villa',
-    villaLocation: 'Lonavala, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/3581364/pexels-photo-3581364.jpeg?auto=compress&cs=tinysrgb&w=800',
-    checkIn: '18 Jun 2025',
-    checkOut: '25 Jun 2025',
-    nights: 7,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 479250,
-    currency: '₹',
-    status: 'Confirmed',
-    createdAt: '12 May 2025',
-  },
-  {
-    id: 'b-2',
-    reference: 'SV-392011',
-    villaId: 'villa-sol-de-goa',
-    villaName: 'Alibaug Palm Retreat',
-    villaLocation: 'Alibaug, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/4429334/pexels-photo-4429334.jpeg?auto=compress&cs=tinysrgb&w=800',
-    checkIn: '10 Feb 2025',
-    checkOut: '14 Feb 2025',
-    nights: 4,
-    guests: 4,
-    adults: 4,
-    children: 0,
-    rooms: 2,
-    totalPrice: 179900,
-    currency: '₹',
-    status: 'Completed',
-    createdAt: '22 Jan 2025',
-  },
-  {
-    id: 'b-3',
-    reference: 'SV-719302',
-    villaId: 'kumarakom-waters-edge',
-    villaName: 'Karjat Riverside Estate',
-    villaLocation: 'Karjat, Maharashtra',
-    villaImage: 'https://images.pexels.com/photos/962464/pexels-photo-962464.jpeg?auto=compress&cs=tinysrgb&w=800',
-    checkIn: '05 Nov 2024',
-    checkOut: '08 Nov 2024',
-    nights: 3,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 123200,
-    currency: '₹',
-    status: 'Cancelled',
-    createdAt: '14 Oct 2024',
-  },
-];
-
 export default function MyBookingsPage() {
   const router = useRouter();
-  const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed' | 'cancelled'>('all');
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const [loadError, setLoadError] = useState('');
+
   useEffect(() => {
-    const loadAndSyncBookings = () => {
-      try {
-        const stored = localStorage.getItem('bookstay-bookings');
-        let rawList = initialBookings;
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            rawList = parsed;
-          }
-        }
-        const synced = rawList.map((b) => syncBookingWithEffectiveVilla(b));
-        setBookings(synced);
-      } catch {
-        // fallback
+    let active = true;
+    const loadBookings = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active) return;
+      if (!session) {
+        router.replace('/login?redirect=%2Fmy-bookings');
+        return;
       }
+      const { data, error } = await supabase.from('guest_bookings').select('booking').order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) setLoadError('Could not load your bookings. Please refresh to try again.');
+      else setBookings((data ?? []).map(row => syncBookingWithEffectiveVilla(row.booking as Booking)));
       setIsLoaded(true);
     };
-
-    loadAndSyncBookings();
-    window.addEventListener('bookstay-villas-updated', loadAndSyncBookings);
-    window.addEventListener('bookstay-bookings-updated', loadAndSyncBookings);
-    window.addEventListener('storage', loadAndSyncBookings);
-
-    return () => {
-      window.removeEventListener('bookstay-villas-updated', loadAndSyncBookings);
-      window.removeEventListener('bookstay-bookings-updated', loadAndSyncBookings);
-      window.removeEventListener('storage', loadAndSyncBookings);
-    };
-  }, []);
+    void loadBookings();
+    return () => { active = false; };
+  }, [router]);
 
   const displayedBookings = bookings.filter((b) => {
     if (activeTab === 'upcoming') return b.status === 'Confirmed';
@@ -148,46 +79,7 @@ export default function MyBookingsPage() {
     .reduce((acc, curr) => acc + curr.totalPrice, 0);
 
   const handleOpenBookingDetail = (booking: Booking) => {
-    const synced = syncBookingWithEffectiveVilla(booking);
-    const matchedVilla = getVillaById(booking.villaId);
-    try {
-      localStorage.setItem(
-        `bookstay-booking-${booking.id}`,
-        JSON.stringify({
-          booking: synced,
-          villa: matchedVilla
-            ? {
-                id: matchedVilla.id,
-                name: matchedVilla.name,
-                description: matchedVilla.description,
-                bedrooms: matchedVilla.bedrooms,
-                bathrooms: matchedVilla.bathrooms,
-                maxGuests: matchedVilla.maxGuests,
-                rating: matchedVilla.rating,
-                reviewsCount: matchedVilla.reviewsCount,
-                pricePerNight: matchedVilla.pricePerNight,
-                currency: matchedVilla.currency,
-                image: matchedVilla.image,
-              }
-            : {
-                id: booking.villaId,
-                name: synced.villaName,
-                description: 'Private villa stay in Maharashtra.',
-                bedrooms: booking.rooms,
-                bathrooms: booking.rooms,
-                maxGuests: booking.guests,
-                rating: '4.98',
-                reviewsCount: 48,
-                pricePerNight: Math.round((booking.totalPrice - 3500) / (booking.nights * 1.05)),
-                currency: booking.currency,
-                image: synced.villaImage,
-              },
-        })
-      );
-    } catch {
-      // ignore
-    }
-    router.push(`/booking/${booking.id}`);
+    router.push(`/booking/${encodeURIComponent(booking.id)}`);
   };
 
   return (
@@ -222,6 +114,7 @@ export default function MyBookingsPage() {
 
       {/* MAIN CONTAINER */}
       <main className="prop-main-container">
+      {loadError && <p role="alert">{loadError}</p>}
         {/* PAGE HEADER & METRICS */}
         <section className="myb-header-section">
           <div className="myb-header-text">
