@@ -111,65 +111,7 @@ const destinationsData: Destination[] = initialDestinations;
 
 
 
-const initialBookings: Booking[] = [
-  {
-    id: 'b-1',
-    reference: 'SV-849201',
-    villaId: 'the-royal-pichola',
-    villaName: 'Sahyadri Pool Villa',
-    villaLocation: 'Lonavala, Maharashtra',
-    villaImage: '/villas/sahyadri-pool.jpg',
-    checkIn: '18 Jun 2025',
-    checkOut: '25 Jun 2025',
-    nights: 7,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 479250,
-    currency: '₹',
-    status: 'Confirmed',
-    createdAt: '12 May 2025',
-  },
-  {
-    id: 'b-2',
-    reference: 'SV-719382',
-    villaId: 'villa-sol-de-goa',
-    villaName: 'Alibaug Palm Retreat',
-    villaLocation: 'Alibaug, Maharashtra',
-    villaImage: '/villas/alibaug-palm.jpg',
-    checkIn: '10 Oct 2025',
-    checkOut: '18 Oct 2025',
-    nights: 8,
-    guests: 4,
-    adults: 3,
-    children: 1,
-    rooms: 2,
-    totalPrice: 356300,
-    currency: '₹',
-    status: 'Confirmed',
-    createdAt: '02 Aug 2025',
-  },
-  {
-    id: 'b-3',
-    reference: 'SV-392019',
-    villaId: 'kumarakom-waters-edge',
-    villaName: 'Karjat Riverside Estate',
-    villaLocation: 'Karjat, Maharashtra',
-    villaImage: '/villas/karjat-riverside.jpg',
-    checkIn: '12 Jan 2024',
-    checkOut: '19 Jan 2024',
-    nights: 7,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 282800,
-    currency: '₹',
-    status: 'Completed',
-    createdAt: '14 Nov 2023',
-  },
-];
+const initialBookings: Booking[] = [];
 
 
 
@@ -594,6 +536,7 @@ export default function Home() {
 
   // Confirm Reservation and add to Bookings
   const handleConfirmReservation = (villa: Villa) => {
+    if (villa.pricePerNight === null) return;
     const activeNights = nights > 0 ? nights : 7;
     const subtotal = villa.pricePerNight * activeNights;
     const cleaningFee = 3500;
@@ -647,7 +590,7 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link href="/stays">Featured Stays</Link>
+            <Link href="/stays">Stays</Link>
             <a href="#destinations">Destinations</a>
             <Link href="/about">About</Link>
             <Link href="/review">Give your review</Link>
@@ -738,7 +681,7 @@ export default function Home() {
             }
           }}>
             <Link href="/stays" onClick={() => setMobileOpen(false)}>
-              Featured Stays
+              Stays
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
@@ -1393,7 +1336,7 @@ export default function Home() {
       </footer>
 
       {/* INTERACTIVE RESERVATION / DETAILS MODAL */}
-      {selectedVillaForBooking && (
+      {selectedVillaForBooking && selectedVillaForBooking.pricePerNight !== null && (
         <div className="modal-backdrop" onClick={() => setSelectedVillaForBooking(null)}>
           <div className="reservation-modal" onClick={(e) => e.stopPropagation()}>
             <button
@@ -1532,7 +1475,8 @@ export default function Home() {
 
                   {(() => {
                     const activeNights = nights > 0 ? nights : 7;
-                    const subtotal = selectedVillaForBooking.pricePerNight * activeNights;
+                    const rate = selectedVillaForBooking.pricePerNight ?? 0;
+                    const subtotal = rate * activeNights;
                     const cleaningFee = 3500;
                     const serviceFee = Math.round(subtotal * 0.05);
                     const total = subtotal + cleaningFee + serviceFee;
@@ -1542,7 +1486,7 @@ export default function Home() {
                         <div className="price-row">
                           <span>
                             {selectedVillaForBooking.currency}
-                            {formatINR(selectedVillaForBooking.pricePerNight)} × {activeNights} nights
+                            {formatINR(rate)} × {activeNights} nights
                           </span>
                           <span>
                             {selectedVillaForBooking.currency}

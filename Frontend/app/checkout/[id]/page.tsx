@@ -19,7 +19,9 @@ import {
   Star,
   Check,
 } from 'lucide-react';
-import { allVillas, formatINR, Villa, getVillaById } from '@/lib/villas';
+import { formatINR, soulstoneVillaId, Villa } from '@/lib/villas';
+import { differenceInCalendarDays, parseISO, startOfToday } from 'date-fns';
+import { priceSoulstoneStay } from '@/lib/soulstone-pricing';
 import { getEffectiveVillaById } from '@/lib/admin-store';
 import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
@@ -31,6 +33,8 @@ interface PendingCheckout {
   villaImage: string;
   checkIn: string;
   checkOut: string;
+  arrivalDate?: string;
+  departureDate?: string;
   nights: number;
   guests: number;
   adults: number;
@@ -50,6 +54,7 @@ export default function CheckoutPage() {
   const params = useParams();
   const router = useRouter();
   const villaId = params.id as string;
+  const isSoulstone = villaId === soulstoneVillaId;
 
   const [villa, setVilla] = useState<Villa | null>(null);
   const [checkoutData, setCheckoutData] = useState<PendingCheckout | null>(null);
@@ -141,8 +146,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const updateVillaData = () => {
-      const foundVilla = getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas.find((v) => v.id === villaId) || allVillas[0];
-      setVilla(foundVilla);
+      setVilla(getEffectiveVillaById(villaId) ?? null);
     };
 
     updateVillaData();
@@ -153,9 +157,9 @@ export default function CheckoutPage() {
       const stored = localStorage.getItem('bookstay-pending-checkout');
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed.villaId === villaId || !villaId) {
-          setCheckoutData(parsed);
-        }
+        setCheckoutData(parsed.villaId === villaId ? parsed : null);
+      } else {
+        setCheckoutData(null);
       }
 
     } catch {
@@ -180,15 +184,24 @@ export default function CheckoutPage() {
   const bookingCheckOut = checkoutData?.checkOut || '21 Oct 2026';
 
   const pricePerNight = villa?.pricePerNight || 48000;
-  const staySubtotal = checkoutData?.staySubtotal || pricePerNight * bookingNights;
-  const mealTotal = checkoutData?.mealPrice !== undefined
+  const arrival = parseISO(checkoutData?.arrivalDate ?? '');
+  const departure = parseISO(checkoutData?.departureDate ?? '');
+  const soulstoneQuote = isSoulstone && checkoutData?.villaId === villaId && villa?.pricePerNight != null
+    && arrival >= startOfToday() && differenceInCalendarDays(departure, arrival) === checkoutData.nights && checkoutData.nights > 0
+    && Number.isInteger(bookingGuests) && bookingGuests >= 1 && bookingGuests === bookingAdults + bookingChildren && bookingGuests <= (villa.maxGuests ?? 10)
+    && bookingRooms >= 1 && bookingRooms <= villa.bedrooms
+    ? priceSoulstoneStay(arrival, departure, pricePerNight, bookingGuests, bookingMealPlan === 'with-food')
+    : null;
+  const foodIncludedNights = soulstoneQuote?.foodIncludedNights ?? 0;
+  const staySubtotal = soulstoneQuote?.staySubtotal ?? checkoutData?.staySubtotal ?? pricePerNight * bookingNights;
+  const mealTotal = soulstoneQuote?.mealTotal ?? (checkoutData?.mealPrice !== undefined
     ? checkoutData.mealPrice
     : bookingMealPlan === 'with-food'
     ? 2500 * bookingGuests * bookingNights
-    : 0;
-  const cleaningFee = checkoutData?.cleaningFee || 3500;
-  const serviceFee = checkoutData?.serviceFee || Math.round((staySubtotal + mealTotal) * 0.05);
-  const totalPrice = checkoutData?.totalPrice || staySubtotal + mealTotal + cleaningFee + serviceFee;
+    : 0);
+  const cleaningFee = isSoulstone ? 0 : (checkoutData?.cleaningFee ?? 3500);
+  const serviceFee = isSoulstone ? 0 : (checkoutData?.serviceFee ?? Math.round((staySubtotal + mealTotal) * 0.05));
+  const totalPrice = isSoulstone ? staySubtotal + mealTotal : (checkoutData?.totalPrice ?? staySubtotal + mealTotal + cleaningFee + serviceFee);
 
   const totalPaise = Math.round(totalPrice * 100);
   const advancePaise = Math.round(totalPaise * 0.3);
@@ -197,6 +210,7 @@ export default function CheckoutPage() {
 
   const handlePaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSoulstone && !soulstoneQuote) return;
     if (!showPaymentOptions) {
       setShowPaymentOptions(true);
       return;
@@ -228,6 +242,7 @@ export default function CheckoutPage() {
       rooms: bookingRooms,
       mealPlan: bookingMealPlan,
       mealPrice: mealTotal,
+      foodIncludedNights,
       guestName: fullName,
       guestEmail: email,
       guestPhone: phone,
@@ -260,6 +275,23 @@ export default function CheckoutPage() {
       setIsProcessing(false);
     }
   };
+
+  if (loading) return null;
+  if (!villa || villa.pricePerNight === null) return (
+    <main className="results-empty">
+      <h1>{villa ? 'Online booking opens once rates are available' : 'Stay unavailable'}</h1>
+      <Link className="outline-link" href={villa ? `/property/${villa.id}` : '/stays'}>
+        {villa ? 'View booking details' : 'Browse available stays'}
+      </Link>
+    </main>
+  );
+
+  if (isSoulstone && !soulstoneQuote) return (
+    <main className="results-empty">
+      <h1>Choose your stay dates to continue</h1>
+      <Link className="outline-link" href={`/property/${villa.id}#reservation-widget`}>Back to the villa</Link>
+    </main>
+  );
 
   return (
     <div className="checkout-page-root">
@@ -472,7 +504,7 @@ export default function CheckoutPage() {
                     <MapPin size={13} /> {villa?.location || 'Maharashtra'}
                   </p>
                   <div className="summary-rating">
-                    <Star size={13} fill="currentColor" /> {villa?.rating || '4.95'} ({villa?.reviewsCount || 42} reviews)
+                    {villa.rating && <><Star size={13} fill="currentColor" /> {villa.rating} ({villa.reviewsCount} reviews)</>}
                   </div>
                 </div>
               </div>
@@ -509,7 +541,9 @@ export default function CheckoutPage() {
                     <span>Dining Plan</span>
                   </div>
                   <strong className={bookingMealPlan === 'with-food' ? 'text-forest' : ''}>
-                    {bookingMealPlan === 'with-food'
+                    {isSoulstone
+                      ? (foodIncludedNights === bookingNights ? 'Food included' : mealTotal > 0 ? 'Food added' : foodIncludedNights > 0 ? 'Food included on 31 December' : 'Villa stay only')
+                      : bookingMealPlan === 'with-food'
                       ? '🍽️ With Food (Private Chef)'
                       : '🏡 Without Food (Villa Only)'}
                   </strong>
@@ -522,14 +556,16 @@ export default function CheckoutPage() {
               <div className="prop-price-breakdown">
                 <div className="p-row">
                   <span>
-                    Villa Stay ({villa?.currency || '₹'}{formatINR(pricePerNight)} × {bookingNights}n)
+                    {isSoulstone ? `Villa stay (${bookingNights} ${bookingNights === 1 ? 'night' : 'nights'})` : `Villa Stay (${villa.currency}${formatINR(pricePerNight)} × ${bookingNights}n)`}
                   </span>
                   <span>
                     {villa?.currency || '₹'}{formatINR(staySubtotal)}
                   </span>
                 </div>
 
-                {bookingMealPlan === 'with-food' ? (
+                {isSoulstone && foodIncludedNights > 0 && <div className="p-row"><span>Food on 31 December</span><span>Included</span></div>}
+                {isSoulstone && mealTotal > 0 && <div className="p-row"><span>Food add-on</span><span>{villa.currency}{formatINR(mealTotal)}</span></div>}
+                {!isSoulstone && (bookingMealPlan === 'with-food' ? (
                   <div className="p-row meal-highlight-row">
                     <span>Royal Gourmet Food ({bookingGuests}g × {bookingNights}n)</span>
                     <span className="text-forest">
@@ -541,9 +577,9 @@ export default function CheckoutPage() {
                     <span>Dining Plan: Villa Only (No Meals)</span>
                     <span>₹0</span>
                   </div>
-                )}
+                ))}
 
-                <div className="p-row">
+                {!isSoulstone && <><div className="p-row">
                   <span>Cleaning &amp; Maintenance Fee</span>
                   <span>{villa?.currency || '₹'}{formatINR(cleaningFee)}</span>
                 </div>
@@ -551,7 +587,7 @@ export default function CheckoutPage() {
                 <div className="p-row">
                   <span>Bookstay Concierge Fee (5%)</span>
                   <span>{villa?.currency || '₹'}{formatINR(serviceFee)}</span>
-                </div>
+                </div></>}
 
                 <div className="p-divider" />
 
@@ -563,10 +599,10 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="summary-guarantee-strip">
+              {!isSoulstone && <div className="summary-guarantee-strip">
                 <CheckCircle2 size={15} color="#16a34a" />
                 <span>Free cancellation up to 7 days prior to check-in</span>
-              </div>
+              </div>}
             </div>
           </div>
         </div>

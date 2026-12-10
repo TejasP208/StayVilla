@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
 
   const handleSaveVilla = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!villaFormData.name || !villaFormData.location || !villaFormData.pricePerNight) {
+    if (!villaFormData.name || !villaFormData.location) {
       showToast('Please fill in all required property details.', 'error');
       return;
     }
@@ -775,7 +775,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={handleResetVillas}
-                  title="Reset to default sample villas"
+                  title="Reset to the default villa catalog"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -934,7 +934,7 @@ export default function AdminDashboardPage() {
                       }}
                     >
                       <Star size={12} fill="#c8a46a" color="#c8a46a" />
-                      {villa.rating || '4.95'}
+                      {villa.rating || 'Unrated'}
                     </span>
                   </div>
 
@@ -983,9 +983,9 @@ export default function AdminDashboardPage() {
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Bath size={14} color="#8c6827" /> {villa.bathrooms} Baths
                       </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      {villa.maxGuests !== null && <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Users size={14} color="#8c6827" /> Max {villa.maxGuests} Guests
-                      </span>
+                      </span>}
                     </div>
 
                     {/* PRICE & ACTIONS */}
@@ -1000,7 +1000,7 @@ export default function AdminDashboardPage() {
                       <div>
                         <span style={{ fontSize: '11px', color: '#62726d', display: 'block' }}>Per Night</span>
                         <strong style={{ fontSize: '17px', color: '#1a3c34', fontFamily: 'Georgia, serif' }}>
-                          ₹{villa.pricePerNight?.toLocaleString('en-IN')}
+                          {villa.pricePerNight === null ? 'On request' : villa.currency + villa.pricePerNight.toLocaleString('en-IN')}
                         </strong>
                       </div>
 
@@ -1237,7 +1237,7 @@ export default function AdminDashboardPage() {
                     required
                     value={villaFormData.name || ''}
                     onChange={(e) => setVillaFormData({ ...villaFormData, name: e.target.value })}
-                    placeholder="e.g. Sahyadri Pool Villa"
+                    placeholder="Enter the villa name"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />
                 </div>
@@ -1271,14 +1271,13 @@ export default function AdminDashboardPage() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#8c6827', marginBottom: '6px' }}>
-                    Price Per Night (₹ INR) *
+                    Price Per Night (₹ INR)
                   </label>
                   <input
                     type="number"
-                    required
                     min={1000}
                     value={villaFormData.pricePerNight || ''}
-                    onChange={(e) => setVillaFormData({ ...villaFormData, pricePerNight: Number(e.target.value) })}
+                    onChange={(e) => setVillaFormData({ ...villaFormData, pricePerNight: e.target.value ? Number(e.target.value) : null })}
                     placeholder="e.g. 45000"
                     style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid #e6ded2', fontSize: '13.5px' }}
                   />

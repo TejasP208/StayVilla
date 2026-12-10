@@ -4277,6 +4277,7 @@ h2 em {
 .prop-mosaic-grid {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   height: 480px;
   border-radius: 20px;
@@ -4289,6 +4290,21 @@ h2 em {
   cursor: pointer;
   overflow: hidden;
   background: #2a3532;
+}
+
+button.mosaic-item {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+
+button.mosaic-item:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -5px;
 }
 
 .mosaic-item img {
@@ -4330,23 +4346,9 @@ h2 em {
 .mosaic-subgrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 12px;
   height: 100%;
-}
-
-.mosaic-more-badge {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  background: rgba(26, 60, 52, 0.85);
-  color: white;
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  backdrop-filter: blur(8px);
 }
 
 .prop-all-photos-btn {
@@ -5452,6 +5454,11 @@ h2 em {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.prop-booking-notice p {
+  margin: 0;
+  color: var(--muted, #62726d);
 }
 
 /* CONFIRMATION SUCCESS MODAL */
@@ -7050,6 +7057,25 @@ html[data-motion='off'] .scroll-progress { display: none; }
 .results-grid .villa-meta { gap: 12px; flex-wrap: wrap; }
 .results-grid .reserve-card-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
 .results-subtotal { display: block; font-size: 11px; color: #52665d; margin-top: 6px; line-height: 1.6; }
+.results-grid-single { grid-template-columns: minmax(0, 1fr); }
+.results-grid-single .results-villa-description { display: block; font-size: 15px; line-height: 1.55; margin-top: 14px; }
+@media (min-width: 769px) {
+  .results-grid-single .villa-card { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto auto; }
+  .results-grid-single .results-image { grid-row: 1 / -1; height: 100%; min-height: 330px; }
+  .results-grid-single .results-image img { position: absolute; inset: 0; object-position: center 65%; }
+  .results-grid-single .villa-info { align-items: end; padding: 28px 28px 12px; }
+  .results-grid-single .villa-info h2 { font-size: clamp(25px, 3vw, 42px); }
+  .results-grid-single :is(.villa-features, .villa-meta) { padding-inline: 28px; }
+}
+
+:is(.mosaic-item, .villa-image-wrap) img[src$="/soulstone/vaulted-bedroom.webp"] {
+  object-position: center 65%;
+}
+
+.mosaic-item img[src$="/soulstone/villa-and-pool.webp"] { object-position: center 47%; }
+.mosaic-item img[src$="/soulstone/bedroom-and-hills.webp"] { object-position: center 61%; }
+.mosaic-item img[src$="/soulstone/living-room.webp"] { object-position: center 65%; }
+.mosaic-item img[src$="/soulstone/terrace-at-dusk.webp"] { object-position: center 65%; }
 .results-empty { padding: 48px 20px; border: 1px solid var(--line); border-radius: 16px; background: white; text-align: center; }
 .results-empty h2 { font-size: 28px; margin: 14px 0; }
 .results-empty p { color: #52665d; line-height: 1.6; margin-bottom: 24px; }

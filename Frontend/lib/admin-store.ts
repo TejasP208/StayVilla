@@ -1,5 +1,5 @@
 import { destinationPhotos } from './destination-photos';
-import { Villa, allVillas, popularDestinations, isMaharashtraVilla } from './villas';
+import { Villa, allVillas, popularDestinations, isMaharashtraVilla, getStoredVillas, getVillaById, villasStorageKey } from './villas';
 
 export interface DestinationItem {
   name: string;
@@ -26,34 +26,10 @@ export function buildMaharashtraDestinations(villas: Villa[]): DestinationItem[]
 
 export const initialDestinations: DestinationItem[] = buildMaharashtraDestinations(allVillas);
 
-const VILLAS_STORAGE_KEY = 'bookstay-custom-villas';
 const DESTINATIONS_STORAGE_KEY = 'bookstay-custom-destinations';
 
-// Helper to get effective villas
-export function getEffectiveVillas(): Villa[] {
-  if (typeof window === 'undefined') return allVillas;
-  try {
-    const custom = localStorage.getItem(VILLAS_STORAGE_KEY);
-    if (custom) {
-      const parsed = JSON.parse(custom);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.filter((villa: Villa) => villa.id !== 'haveli-amer-heritage').map((villa: Villa) => {
-          const current = allVillas.find((seed) => seed.id === villa.id);
-          return current && !isMaharashtraVilla(villa) ? current : villa;
-        });
-      }
-    }
-  } catch (e) {
-    console.error('Error reading custom villas from storage', e);
-  }
-  return allVillas;
-}
-
-// Helper to get a single effective villa by ID
-export function getEffectiveVillaById(id: string): Villa | undefined {
-  const villas = getEffectiveVillas();
-  return villas.find((v) => v.id === id);
-}
+export const getEffectiveVillas = getStoredVillas;
+export const getEffectiveVillaById = getVillaById;
 
 // Helper to sync booking data with effective villa image and details
 export function syncBookingWithEffectiveVilla<T extends { villaId: string; villaImage?: string; villaName?: string; villaLocation?: string }>(
@@ -76,7 +52,7 @@ export function syncBookingWithEffectiveVilla<T extends { villaId: string; villa
 export function saveEffectiveVillas(villas: Villa[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(VILLAS_STORAGE_KEY, JSON.stringify(villas));
+    localStorage.setItem(villasStorageKey, JSON.stringify(villas));
 
     // 1. Cascade update to all bookings list ('bookstay-bookings')
     const bookingsStr = localStorage.getItem('bookstay-bookings');
