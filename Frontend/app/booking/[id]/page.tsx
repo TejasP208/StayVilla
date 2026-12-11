@@ -16,7 +16,7 @@ import {
   CalendarCheck,
 } from 'lucide-react';
 
-import { getVillaById } from '@/lib/villas';
+import { getVillaById, soulstoneVillaId } from '@/lib/villas';
 import { getEffectiveVillaById, syncBookingWithEffectiveVilla } from '@/lib/admin-store';
 import { supabase } from '@/lib/supabase';
 import { BookstayLogo } from '@/components/BookstayLogo';
@@ -37,6 +37,7 @@ interface Booking {
   rooms: number;
   mealPlan?: 'with-food' | 'without-food';
   mealPrice?: number;
+  foodIncludedNights?: number;
   guestName?: string;
   guestEmail?: string;
   guestPhone?: string;
@@ -92,7 +93,10 @@ export default function BookingDetailPage() {
         if (data && data.booking.demo !== true) {
           const syncedBooking = syncBookingWithEffectiveVilla(data.booking as Booking);
           setBooking(syncedBooking);
-          setVilla(getEffectiveVillaById(syncedBooking.villaId) ?? null);
+          const matchedVilla = getEffectiveVillaById(syncedBooking.villaId);
+          setVilla(matchedVilla && matchedVilla.pricePerNight !== null && matchedVilla.maxGuests !== null
+            ? { ...matchedVilla, pricePerNight: matchedVilla.pricePerNight, maxGuests: matchedVilla.maxGuests }
+            : null);
         }
         setLoading(false);
       });
@@ -126,6 +130,7 @@ export default function BookingDetailPage() {
       ? [['Accommodation', staySubtotal], ['Cleaning fee', cleaningFee], ['Service fee', serviceFee]]
       : [['Stay and fees', booking.totalPrice]];
     if (charges.length > 1 && meals > 0) charges.splice(1, 0, ['Meal plan', meals]);
+    if (booking.villaId === soulstoneVillaId && (booking.foodIncludedNights ?? 0) > 0) charges.push(['Food on 31 December (included)', 0]);
 
     const invoiceHTML = `<!DOCTYPE html>
 <html lang="en">
@@ -253,13 +258,14 @@ export default function BookingDetailPage() {
     );
   }
 
-  const staySubtotal = villa
+  const isSoulstone = booking.villaId === soulstoneVillaId;
+  const staySubtotal = booking.staySubtotal ?? (villa
     ? villa.pricePerNight * booking.nights
-    : Math.round((booking.totalPrice - (booking.mealPrice || 0)) / 1.05 - 3500);
+    : Math.round((booking.totalPrice - (booking.mealPrice || 0)) / 1.05 - 3500));
   const mealTotal = booking.mealPrice || 0;
   const subtotal = staySubtotal + mealTotal;
-  const cleaningFee = 3500;
-  const serviceFee = Math.round(subtotal * 0.05);
+  const cleaningFee = booking.cleaningFee ?? 3500;
+  const serviceFee = booking.serviceFee ?? Math.round(subtotal * 0.05);
 
   return (
     <div className="bd-standalone-layout">
@@ -338,7 +344,9 @@ export default function BookingDetailPage() {
               {booking.adults} Adults{booking.children > 0 ? `, ${booking.children} Children` : ''}
             </span>
             <small>
-              {booking.mealPlan === 'with-food' ? '🍽️ Gourmet Meals & Chef' : '🏡 Villa Only (No Meals)'}
+              {isSoulstone
+                ? ((booking.foodIncludedNights ?? 0) > 0 ? 'Food included on 31 December' : mealTotal > 0 ? 'Food added' : 'Villa stay only')
+                : booking.mealPlan === 'with-food' ? '🍽️ Gourmet Meals & Chef' : '🏡 Villa Only (No Meals)'}
             </small>
           </div>
         </div>
@@ -352,7 +360,7 @@ export default function BookingDetailPage() {
               <span><BedDouble size={14} /> {villa.bedrooms} Bedrooms</span>
               <span><Bath size={14} /> {villa.bathrooms} Bathrooms</span>
               <span><Users size={14} /> Up to {villa.maxGuests} Guests</span>
-              <span><Star size={14} fill="currentColor" /> {villa.rating} ({villa.reviewsCount} reviews)</span>
+              {villa.rating && <span><Star size={14} fill="currentColor" /> {villa.rating} ({villa.reviewsCount} reviews)</span>}
             </div>
           </div>
         )}
@@ -363,11 +371,13 @@ export default function BookingDetailPage() {
           <div className="bd-price-rows">
             <div className="bd-price-row">
               <span>
-                Villa Stay — {villa ? `${villa.currency}${formatINR(villa.pricePerNight)}` : ''} × {booking.nights} nights
+                {isSoulstone ? `Villa stay (${booking.nights} ${booking.nights === 1 ? 'night' : 'nights'})` : `Villa Stay — ${villa ? villa.currency + formatINR(villa.pricePerNight) : ''} × ${booking.nights} nights`}
               </span>
               <span>{booking.currency}{formatINR(staySubtotal)}</span>
             </div>
-            {booking.mealPlan === 'with-food' ? (
+            {isSoulstone && (booking.foodIncludedNights ?? 0) > 0 && <div className="bd-price-row"><span>Food on 31 December</span><span>Included</span></div>}
+            {isSoulstone && mealTotal > 0 && <div className="bd-price-row"><span>Food add-on</span><span>{booking.currency}{formatINR(mealTotal)}</span></div>}
+            {!isSoulstone && (booking.mealPlan === 'with-food' ? (
               <div className="bd-price-row">
                 <span>Royal Gourmet Dining &amp; Private Chef Plan</span>
                 <span className="text-forest">+{booking.currency}{formatINR(mealTotal)}</span>
@@ -377,15 +387,15 @@ export default function BookingDetailPage() {
                 <span>Dining Plan: Villa Only (No Meals)</span>
                 <span>₹0</span>
               </div>
-            )}
-            <div className="bd-price-row">
+            ))}
+            {!isSoulstone && <><div className="bd-price-row">
               <span>Cleaning &amp; Maintenance Fee</span>
               <span>{booking.currency}{formatINR(cleaningFee)}</span>
             </div>
             <div className="bd-price-row">
               <span>Bookstay Concierge Fee (5%)</span>
               <span>{booking.currency}{formatINR(serviceFee)}</span>
-            </div>
+            </div></>}
             <div className="bd-price-row bd-price-total">
               <span>Total (INR)</span>
               <span>{booking.currency}{formatINR(booking.totalPrice)}</span>

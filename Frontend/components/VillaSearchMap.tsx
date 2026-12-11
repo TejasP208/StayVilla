@@ -1,22 +1,36 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mouse, Search } from 'lucide-react';
-import { control, divIcon, imageOverlay, latLngBounds, layerGroup, map, marker, tileLayer } from 'leaflet';
+import { Info, Mouse, Search } from 'lucide-react';
+import { control, divIcon, DomUtil, imageOverlay, latLngBounds, layerGroup, map, marker, tileLayer, Util } from 'leaflet';
 import type { LatLngBounds, Map as LeafletMap, MaplibreGL } from 'leaflet';
-import { formatINR, type Villa } from '@/lib/villas';
+import { getSoulstoneStartingNightlyRate } from '@/lib/soulstone-pricing';
+import { formatINR, soulstoneVillaId, type Villa } from '@/lib/villas';
 import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import styles from './VillaSearchMap.module.css';
 
-const openStreetMapCredit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const vectorMapCredit = '<a href="https://openfreemap.org/">OpenFreeMap</a> · &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> · ' + openStreetMapCredit;
+const mapTilerKey = process.env.NEXT_PUBLIC_MAPTILER_KEY?.trim();
+const vectorStyle = mapTilerKey
+  ? `https://api.maptiler.com/maps/outdoor-v4/style.json?key=${encodeURIComponent(mapTilerKey)}`
+  : 'https://tiles.openfreemap.org/styles/liberty';
 type BasemapStatus = 'loading' | 'ready' | 'unavailable';
+type BasemapSource = 'preview' | 'vector' | 'raster';
+type VectorLayerInternals = MaplibreGL & {
+  _map: LeafletMap | null;
+  _resizeContainer(): void;
+  _zoomEnd(): void;
+};
 
 function hasMapLocation(villa: Villa) {
   return Number.isFinite(villa.latitude) && Math.abs(villa.latitude) <= 90
     && Number.isFinite(villa.longitude) && Math.abs(villa.longitude) <= 180;
+}
+
+function getMapRate(villa: Villa) {
+  if (villa.pricePerNight === null || villa.id !== soulstoneVillaId) return villa.pricePerNight;
+  return getSoulstoneStartingNightlyRate(villa.pricePerNight);
 }
 
 interface VillaSearchMapProps {
@@ -28,15 +42,16 @@ interface VillaSearchMapProps {
 
 export default function VillaSearchMap({ initialVillas, villas, propertyQuery, onSearchArea }: VillaSearchMapProps) {
   const container = useRef<HTMLDivElement>(null);
+  const attributionHost = useRef<HTMLDivElement>(null);
   const [instance, setInstance] = useState<LeafletMap | null>(null);
   const [areaChanged, setAreaChanged] = useState(false);
   const [basemapStatus, setBasemapStatus] = useState<BasemapStatus>('loading');
+  const [basemapSource, setBasemapSource] = useState<BasemapSource | null>(null);
 
   useEffect(() => {
     if (!container.current) return;
-    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false, fadeAnimation: false, minZoom: 2, maxZoom: 19 })
+    const leafletMap = map(container.current, { scrollWheelZoom: true, zoomControl: false, attributionControl: false, fadeAnimation: false, minZoom: 2, maxZoom: 19 })
       .setView([19.1, 73.6], 8);
-    leafletMap.attributionControl.setPrefix(false);
     control.zoom({ position: 'bottomright' }).addTo(leafletMap);
 
     const observer = new ResizeObserver(() => leafletMap.invalidateSize({ pan: false }));
@@ -65,6 +80,7 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
 
     setAreaChanged(false);
     setBasemapStatus('loading');
+    setBasemapSource(null);
 
     const region = located[0]?.region;
     const localPreview = located.every((stay) => stay.region === region)
@@ -77,18 +93,24 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
     const image = preview && (compact ? preview.compact : preview);
     let previewBounds = image && latLngBounds(image.bounds);
     const previewLayer = image && previewBounds && imageOverlay(image.image, previewBounds, {
-      alt: '', pane: 'tilePane', attribution: vectorMapCredit,
+      alt: '', pane: 'tilePane', className: styles.preview,
     });
 
     let vector: MaplibreGL | undefined;
     let raster: ReturnType<typeof tileLayer> | undefined;
     let loadTimeout: number | undefined;
     let disposed = false;
-    let detailRequested = false;
+    let previewVisible = false;
+    let vectorUnavailable = false;
+
+    const previewCoversView = () => Boolean(preview && previewVisible && previewBounds?.contains(instance.getBounds())
+      && instance.getZoom() <= preview.maxZoom);
 
     const showRaster = () => {
       if (disposed || raster) return;
       window.clearTimeout(loadTimeout);
+      loadTimeout = undefined;
+      vectorUnavailable = true;
       if (vector) {
         // WebGL can fail after the adapter inserts its container, before it creates a renderer.
         if (!vector.getMaplibreMap()) {
@@ -96,11 +118,17 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
           layer.onRemove = () => { layer.getContainer()?.remove(); return layer; };
         }
         vector.remove();
+        vector = undefined;
+      }
+      if (previewCoversView()) {
+        setBasemapStatus('ready');
+        return;
       }
 
+      setBasemapStatus('loading');
+      setBasemapSource(previewVisible ? 'preview' : null);
       const loadedTiles = new Set<HTMLElement>();
       const tiles = raster = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: openStreetMapCredit,
         maxZoom: 19,
       });
       tiles.on('tileloadstart', ({ tile }) => { tile.style.visibility = 'hidden'; });
@@ -108,35 +136,76 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
       tiles.on('tileunload', ({ tile }) => loadedTiles.delete(tile));
       tiles.on('load', () => {
         loadedTiles.forEach((tile) => { tile.style.visibility = ''; });
-        setBasemapStatus(loadedTiles.size ? 'ready' : 'unavailable');
+        if (loadedTiles.size) {
+          previewLayer?.remove();
+          previewVisible = false;
+          setBasemapSource('raster');
+        }
+        setBasemapStatus(loadedTiles.size || previewCoversView() ? 'ready' : 'unavailable');
       });
       tiles.addTo(instance);
     };
 
     const requestDetail = async () => {
-      if (detailRequested || disposed) return;
-      detailRequested = true;
-      setBasemapStatus('loading');
       loadTimeout = window.setTimeout(showRaster, 7000);
 
       try {
-        const { maplibreGL } = await import('@maplibre/maplibre-gl-leaflet');
-        if (disposed || raster) return;
-        vector = maplibreGL({
-          style: 'https://tiles.openfreemap.org/styles/liberty',
-          attributionControl: { customAttribution: vectorMapCredit },
+        const [{ MaplibreGL: VectorLayer }, { AttributionControl }, { styleStayMap }] = await Promise.all([
+          import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl'), import('@/lib/stay-map-style'),
+        ]);
+        if (disposed || vectorUnavailable) return;
+        const SafeVectorLayer: typeof VectorLayer = VectorLayer.extend({
+          // The adapter queues this handler after resize or zoom, even if the layer is removed before the next frame.
+          _transitionEnd(this: VectorLayerInternals) {
+            Util.requestAnimFrame(() => {
+              const leafletMap = this._map;
+              const renderer = this.getMaplibreMap();
+              if (!leafletMap || !renderer) return;
+              const zoom = leafletMap.getZoom();
+              const center = leafletMap.getCenter();
+              const offset = leafletMap.latLngToContainerPoint(leafletMap.getBounds().getNorthWest());
+              this._resizeContainer();
+              DomUtil.setTransform(renderer.getCanvas(), offset, 1);
+              renderer.once('moveend', () => {
+                if (this._map && this.getMaplibreMap() === renderer) this._zoomEnd();
+              });
+              renderer.jumpTo({ center, zoom: zoom - 1 });
+            });
+          },
+        });
+        const layer = vector = new SafeVectorLayer({
+          style: vectorStyle,
+          attributionControl: false,
           canvasContextAttributes: { powerPreference: 'low-power' },
           fadeDuration: 0,
         });
-        vector.addTo(instance);
-        const detailContainer = vector.getContainer();
+        layer.addTo(instance);
+        const detailContainer = layer.getContainer();
         detailContainer.style.visibility = 'hidden';
-        const renderer = vector.getMaplibreMap();
-        renderer.once('idle', () => {
-          window.clearTimeout(loadTimeout);
-          detailContainer.style.visibility = '';
-          previewLayer?.remove();
-          setBasemapStatus('ready');
+        const renderer = layer.getMaplibreMap();
+        renderer.on('error', () => {
+          if (!renderer.getStyle() && (!previewLayer || previewVisible)) showRaster();
+        });
+        renderer.once('load', () => {
+          styleStayMap(renderer);
+          renderer.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+          renderer.once('idle', () => {
+            if (disposed || vector !== layer) return;
+            const attribution = detailContainer.querySelector('.maplibregl-ctrl-attrib');
+            if (attribution) {
+              // Keep the control fixed while Leaflet moves the padded vector layer.
+              attribution.classList.remove('maplibregl-compact-show');
+              attribution.removeAttribute('open');
+              attributionHost.current?.append(attribution);
+            }
+            window.clearTimeout(loadTimeout);
+            loadTimeout = undefined;
+            detailContainer.style.visibility = '';
+            previewLayer?.remove();
+            previewVisible = false;
+            setBasemapSource('vector');
+            setBasemapStatus('ready');
+          });
         });
         renderer.once('webglcontextlost', showRaster);
       } catch {
@@ -146,25 +215,25 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
 
     if (previewLayer && preview) {
       previewLayer.once('load', () => {
-        if (!detailRequested) setBasemapStatus('ready');
+        previewVisible = true;
+        setBasemapSource('preview');
+        if (previewCoversView()) setBasemapStatus('ready');
       });
       previewLayer.on('error', () => {
         if (disposed) return;
-        if (!compact) { void requestDetail(); return; }
+        if (!compact) return;
         compact = false;
         previewBounds = latLngBounds(preview.bounds);
         previewLayer.setBounds(previewBounds).setUrl(preview.image);
       });
       previewLayer.addTo(instance).getElement()?.setAttribute('fetchpriority', 'high');
-    } else {
-      void requestDetail();
     }
+    void requestDetail();
 
     const handleMove = () => {
       setAreaChanged(true);
-      if (!preview || !previewBounds?.contains(instance.getBounds()) || instance.getZoom() > preview.maxZoom) {
-        void requestDetail();
-      }
+      if (vectorUnavailable && !previewCoversView()) showRaster();
+      if (!raster && loadTimeout !== undefined) setBasemapStatus(previewCoversView() ? 'ready' : 'loading');
     };
     instance.on('moveend', handleMove);
 
@@ -193,19 +262,22 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
         else groups.push({ anchor: villa, x, y, stays: [villa] });
       }
       for (const { anchor, stays: group } of groups) {
-        const staysByPrice = [...group].sort((a, b) => a.pricePerNight - b.pricePerNight);
+        const staysByPrice = group.map((villa) => ({ villa, nightlyRate: getMapRate(villa) }))
+          .sort((a, b) => (a.nightlyRate ?? Infinity) - (b.nightlyRate ?? Infinity));
         const [lowest] = staysByPrice;
-        const price = lowest.currency + formatINR(lowest.pricePerNight);
+        const price = lowest.nightlyRate === null ? null : lowest.villa.currency + formatINR(lowest.nightlyRate);
+        const startingPrice = group.length > 1 || lowest.villa.id === soulstoneVillaId;
+        const priceLabel = price && (startingPrice ? 'From ' + price : price);
         const groupCount = group.length + ' stays';
         const label = document.createElement('span');
         label.className = styles.pin;
-        label.textContent = group.length === 1 ? price : 'From ' + price;
+        label.textContent = priceLabel ?? (group.length === 1 ? lowest.villa.name : groupCount);
         const popup = document.createElement('div');
         if (group.length > 1) {
           const count = document.createElement('span');
           count.className = styles.pinCount;
           count.textContent = groupCount;
-          label.prepend(count);
+          if (price) label.prepend(count);
           const heading = document.createElement('strong');
           heading.className = styles.popupHeading;
           heading.textContent = groupCount + ' in this group';
@@ -213,7 +285,7 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
         }
         const stays = document.createElement('ul');
         stays.className = styles.popup;
-        for (const villa of staysByPrice) {
+        for (const { villa, nightlyRate } of staysByPrice) {
           const item = document.createElement('li');
           const link = document.createElement('a');
           link.href = propertyQuery
@@ -221,7 +293,9 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
             : '/property/' + encodeURIComponent(villa.id);
           link.textContent = propertyQuery ? villa.name : 'Choose dates for ' + villa.name;
           const rate = document.createElement('span');
-          rate.textContent = villa.currency + formatINR(villa.pricePerNight) + ' / night';
+          rate.textContent = nightlyRate === null ? 'Rates coming soon'
+            : (villa.id === soulstoneVillaId ? 'From ' : '') + villa.currency + formatINR(nightlyRate) + ' / night';
+          if (villa.approximateLocation) rate.textContent += ' · Approximate location';
           item.append(link, rate);
           stays.append(item);
         }
@@ -229,7 +303,9 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
         marker([anchor.latitude, anchor.longitude], {
           icon: divIcon({ className: styles.marker, html: label, iconSize: [0, 0] }),
           riseOnHover: true,
-          title: group.length === 1 ? lowest.name + ', ' + price + ' per night' : group.length + ' stays from ' + price + ' per night',
+          title: group.length === 1
+            ? lowest.villa.name + (priceLabel ? ', ' + priceLabel + ' per night' : '') + (lowest.villa.approximateLocation ? ' (approximate location)' : '')
+            : groupCount + (priceLabel ? ', ' + priceLabel + ' per night' : ''),
         }).bindPopup(popup, { maxHeight: 220 }).addTo(pins);
       }
     };
@@ -243,6 +319,20 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
 
   return <section className={styles.map} aria-label="Map of search results">
     <div className={styles.canvas} ref={container} />
+    <div className={styles.attribution}>
+      <div ref={attributionHost} />
+      {(basemapSource === 'preview' || basemapSource === 'raster') && <details className={styles.imageAttribution}>
+        <summary aria-label="Map attribution"><Info size={16} aria-hidden="true" /></summary>
+        <div>
+          {basemapSource === 'preview' && <><a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a> · </>}
+          © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+        </div>
+      </details>}
+    </div>
+    {basemapSource === 'vector' && mapTilerKey && <a className={styles.providerLogo} href="https://www.maptiler.com/">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" width={72} />
+    </a>}
     {areaChanged && <button type="button" className={styles.areaButton} onClick={() => {
       if (!instance) return;
       onSearchArea(instance.getBounds());

@@ -5,11 +5,12 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { ArrowLeft, ArrowRight, BedDouble, MapPin, Search, Star, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bath, BedDouble, MapPin, Search, Star, Users } from 'lucide-react';
 import type { LatLngBounds } from 'leaflet';
 import { StayDatesDialog } from '@/components/StayDatesDialog';
 import { BookstayLogo } from '@/components/BookstayLogo';
-import { allVillas, formatINR, isMaharashtraVilla } from '@/lib/villas';
+import { allVillas, formatINR, isMaharashtraVilla, soulstoneVillaId } from '@/lib/villas';
+import { priceSoulstoneStay } from '@/lib/soulstone-pricing';
 import { getEffectiveVillas } from '@/lib/admin-store';
 import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import { filterSearchVillas, readVillaSearch, searchParams, searchValidation } from '@/lib/villa-search';
@@ -44,8 +45,8 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
     : initialMatches, [area, villas, query, initialMatches]);
   const matches = useMemo(() => {
     const result = [...areaMatches];
-    if (sort === 'price-low') result.sort((a, b) => a.pricePerNight - b.pricePerNight);
-    if (sort === 'price-high') result.sort((a, b) => b.pricePerNight - a.pricePerNight);
+    if (sort === 'price-low') result.sort((a, b) => (a.pricePerNight ?? Infinity) - (b.pricePerNight ?? Infinity));
+    if (sort === 'price-high') result.sort((a, b) => (b.pricePerNight ?? -Infinity) - (a.pricePerNight ?? -Infinity));
     if (sort === 'rating') result.sort((a, b) => Number(b.rating) - Number(a.rating));
     return result;
   }, [areaMatches, sort]);
@@ -65,9 +66,8 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
         <link rel="preload" as="image" type="image/avif" href={mapPreview.compact.image} media={compactMapMedia} />
         <link rel="preload" as="image" href={mapPreview.image} media={`not all and ${compactMapMedia}`} />
       </>}
-      {featured && <div className="results-heading"><p className="eyebrow">The Maharashtra stay collection</p>
-        <h1>Featured <em>stays</em></h1>
-        <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar, Kalyan and Panvel.</p>
+      {featured && <div className="results-heading">
+        <h1>Featured stays</h1>
       </div>}
       {featured && <Link href="/search" className="outline-link featured-search-link"><Search size={16} /> Search by dates and guests</Link>}
 
@@ -77,24 +77,36 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
         <div className={`results-toolbar ${featured ? '' : styles.toolbar}`}>
           {featured ? <p aria-live="polite"><strong>{matches.length}</strong> {matches.length === 1 ? 'featured stay' : 'featured stays'}</p>
             : <h1 aria-live="polite">{matches.length} {matches.length === 1 ? 'stay' : 'stays'}{area ? ' in this area' : ''}</h1>}
-          <label htmlFor="result-sort">Sort by<select id="result-sort" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Highest rated</option></select></label>
+          {matches.length > 1 && <label htmlFor="result-sort">Sort by<select id="result-sort" value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Highest rated</option></select></label>}
         </div>
         {area && <button className={styles.clearArea} type="button" onClick={() => {
           setArea(null);
           setMapRevision((revision) => revision + 1);
         }}>Back to original search area</button>}
-        {matches.length ? <div className={`villa-grid results-grid ${featured ? '' : styles.cards}`}>{matches.map((villa) => {
-          const href = '/property/' + encodeURIComponent(villa.id) + '?' + propertyQuery;
+        {matches.length ? <div className={`villa-grid results-grid ${featured ? (matches.length === 1 ? 'results-grid-single' : '') : styles.cards}`}>{matches.map((villa) => {
+          const href = '/property/' + encodeURIComponent(villa.id) + (propertyQuery ? '?' + propertyQuery : '');
           const openStay = (label: React.ReactNode, className?: string, accessibleLabel?: string) => propertyQuery
             ? <Link href={href} className={className} aria-label={accessibleLabel}>{label}</Link>
             : <StayDatesDialog villaId={villa.id} villaName={villa.name} initial={{ ...query, location: villa.region }}>
                 <button type="button" className={className} aria-label={accessibleLabel}>{label}</button>
               </StayDatesDialog>;
+          const rate = villa.pricePerNight;
+          const isSoulstone = villa.id === soulstoneVillaId;
+          const quote = isSoulstone && rate !== null && !featured && nights > 0
+            ? priceSoulstoneStay(parseISO(query.checkIn), parseISO(query.checkOut), rate, query.adults + query.children, false)
+            : null;
           return <article className="villa-card" key={villa.id}>
             {openStay(<><img src={villa.image} alt={villa.name} loading="lazy" onError={(event) => { if (!event.currentTarget.src.endsWith('/hero-villa.jpg')) event.currentTarget.src = '/hero-villa.jpg'; }} /><span className="villa-tag">{villa.tag}</span></>, 'villa-image-wrap results-image', (propertyQuery ? 'View ' : 'Choose dates for ') + villa.name)}
-            <div className="villa-info"><div><h2>{openStay(villa.name, 'stay-title-button')}</h2><p><MapPin size={14} /> {villa.location}</p></div>{villa.reviewsCount > 0 && <div className="rating"><Star size={14} fill="currentColor" />{villa.rating}</div>}</div>
-            <div className="villa-features"><span><BedDouble size={14} />{villa.bedrooms} bedrooms</span><span><Users size={14} />Up to {villa.maxGuests} guests</span></div>
-            <div className="villa-meta"><div className="pricing-block"><div className="rate-per-night">{villa.pricePerNight > 0 ? <><strong>{villa.currency}{formatINR(villa.pricePerNight)}</strong><span> / night</span></> : <strong>Rate on request</strong>}</div>{!featured && nights > 0 && villa.pricePerNight > 0 && <span className="results-subtotal">{villa.currency}{formatINR(villa.pricePerNight * nights)} for {nights} nights · fees extra</span>}</div>{openStay(<>{propertyQuery ? 'View stay' : 'Choose dates'} <ArrowRight size={14} /></>, 'reserve-card-btn')}</div>
+            <div className="villa-info"><div><h2>{openStay(villa.name, 'stay-title-button')}</h2><p><MapPin size={14} /> {villa.location}</p>{featured && matches.length === 1 && <p className="results-villa-description">{villa.description}</p>}</div>{villa.rating && <div className="rating"><Star size={14} fill="currentColor" />{villa.rating}</div>}</div>
+            <div className="villa-features"><span><BedDouble size={14} />{villa.bedrooms} bedrooms</span><span><Bath size={14} />{villa.bathrooms} bathrooms</span>{villa.maxGuests !== null && <span><Users size={14} />Up to {villa.maxGuests} guests</span>}</div>
+            <div className="villa-meta">
+              {rate === null || rate === 0 ? <span className="results-subtotal">Rates coming soon</span> : isSoulstone && !quote ? <span className="results-subtotal">Choose dates to see the total</span> : <div className="pricing-block">
+                <div className="rate-per-night"><strong>{villa.currency}{formatINR(quote?.staySubtotal ?? rate)}</strong><span>{quote ? ` total for ${nights} ${nights === 1 ? 'night' : 'nights'}` : ' / night'}</span></div>
+                {quote && quote.foodIncludedNights > 0 && <span className="results-subtotal">Food included on 31 December</span>}
+                {!featured && !quote && nights > 0 && <span className="results-subtotal">{villa.currency}{formatINR(rate * nights)} for {nights} nights · fees extra</span>}
+              </div>}
+              {openStay(<>{propertyQuery ? 'View stay' : 'Choose dates'} <ArrowRight size={14} /></>, 'reserve-card-btn')}
+            </div>
           </article>;
         })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{villas.length === 0 ? 'No stays are listed yet' : area ? 'No stays in this area' : 'No stays match this search'}</h2><p>{villas.length === 0 ? 'Check back when new stays are added.' : area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all stays <ArrowRight size={16} /></Link></div>}
         </section>

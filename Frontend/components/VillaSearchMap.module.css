@@ -78,13 +78,54 @@
 }
 
 .canvas { width: 100%; height: 100%; background: var(--cream); }
-.canvas:global(.leaflet-container) { background: #edf1ec; }
+.canvas:global(.leaflet-container) { background: #f1f3e8; }
 .loading { padding: 20px; }
 
-.map :global(.leaflet-control-attribution) {
-  padding: 1px 7px;
-  background: rgb(255 255 255 / 90%);
+.preview { filter: saturate(.8) sepia(.1); }
+
+.attribution {
+  position: absolute;
+  z-index: 1001;
+  right: 12px;
+  bottom: 10px;
+  max-width: calc(100% - 24px);
+  color: var(--ink);
+  font-size: 11px;
 }
+
+.attribution :global(.maplibregl-ctrl-attrib.maplibregl-compact) { margin: 0; }
+
+.imageAttribution {
+  position: relative;
+  min-height: 24px;
+  padding: 4px 30px 4px 8px;
+  border-radius: 12px;
+  background: white;
+}
+
+.imageAttribution:not([open]) { width: 24px; padding: 0; }
+.imageAttribution a { color: inherit; text-decoration: underline; }
+.imageAttribution summary {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  list-style: none;
+  cursor: pointer;
+}
+.imageAttribution summary::-webkit-details-marker { display: none; }
+
+.providerLogo {
+  position: absolute;
+  z-index: 500;
+  bottom: 10px;
+  left: 12px;
+}
+
+.map :global(.leaflet-bottom.leaflet-right) { bottom: 34px; }
 
 .map :global(.leaflet-control-zoom) {
   overflow: hidden;
@@ -104,7 +145,7 @@
 .zoomHint {
   position: absolute;
   z-index: 500;
-  bottom: 27px;
+  bottom: 38px;
   left: 14px;
   display: none;
   align-items: center;
@@ -155,23 +196,35 @@
 }
 
 .pin {
+  --pin-background: white;
   position: absolute;
   display: block;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-100% - 7px));
   min-height: 34px;
   padding: 6px 11px;
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: white;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+  background: var(--pin-background);
+  filter: drop-shadow(0 4px 5px rgb(22 45 39 / 30%));
   color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
 
+.pin::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 8px solid var(--pin-background);
+  border-bottom: 0;
+}
+
 .marker:is(:hover, :focus-visible) .pin {
-  background: var(--ink);
+  --pin-background: var(--ink);
   color: white;
 }
 

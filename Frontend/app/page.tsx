@@ -526,6 +526,7 @@ export default function Home() {
 
   // Confirm Reservation and add to Bookings
   const handleConfirmReservation = (villa: Villa) => {
+    if (villa.pricePerNight === null) return;
     const activeNights = nights > 0 ? nights : 7;
     const subtotal = villa.pricePerNight * activeNights;
     const cleaningFee = 3500;
@@ -579,7 +580,7 @@ export default function Home() {
           </a>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            <Link href="/stays">Featured Stays</Link>
+            <Link href="/stays">Stays</Link>
             <a href="#destinations">Destinations</a>
             <Link href="/about">About</Link>
             <Link href="/review">Give your review</Link>
@@ -670,7 +671,7 @@ export default function Home() {
             }
           }}>
             <Link href="/stays" onClick={() => setMobileOpen(false)}>
-              Featured Stays
+              Stays
             </Link>
             <a href="#destinations" onClick={() => setMobileOpen(false)}>
               Destinations
@@ -1325,7 +1326,7 @@ export default function Home() {
       </footer>
 
       {/* INTERACTIVE RESERVATION / DETAILS MODAL */}
-      {selectedVillaForBooking && (
+      {selectedVillaForBooking && selectedVillaForBooking.pricePerNight !== null && (
         <div className="modal-backdrop" onClick={() => setSelectedVillaForBooking(null)}>
           <div className="reservation-modal" onClick={(e) => e.stopPropagation()}>
             <button
@@ -1464,7 +1465,8 @@ export default function Home() {
 
                   {(() => {
                     const activeNights = nights > 0 ? nights : 7;
-                    const subtotal = selectedVillaForBooking.pricePerNight * activeNights;
+                    const rate = selectedVillaForBooking.pricePerNight ?? 0;
+                    const subtotal = rate * activeNights;
                     const cleaningFee = 3500;
                     const serviceFee = Math.round(subtotal * 0.05);
                     const total = subtotal + cleaningFee + serviceFee;
@@ -1474,7 +1476,7 @@ export default function Home() {
                         <div className="price-row">
                           <span>
                             {selectedVillaForBooking.currency}
-                            {formatINR(selectedVillaForBooking.pricePerNight)} × {activeNights} nights
+                            {formatINR(rate)} × {activeNights} nights
                           </span>
                           <span>
                             {selectedVillaForBooking.currency}

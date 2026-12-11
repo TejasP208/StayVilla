@@ -42,5 +42,6 @@ export function filterSearchVillas(villas: Villa[], search: VillaSearch): Villa[
   const query = search.location.trim().toLocaleLowerCase();
   return villas.filter((villa) => isMaharashtraVilla(villa)
     && (!query || [villa.location, villa.region, villa.name].some((value) => value.toLocaleLowerCase().includes(query)))
-    && villa.maxGuests >= search.adults + search.children && villa.bedrooms >= search.rooms);
+    && (villa.maxGuests === null || villa.maxGuests >= search.adults + search.children)
+    && villa.bedrooms >= search.rooms);
 }

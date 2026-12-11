@@ -32,6 +32,8 @@ import {
   CalendarCheck,
   CheckCircle2,
   HelpCircle,
+  Trees,
+  Gamepad2,
 } from 'lucide-react';
 import {
   format,
@@ -53,7 +55,8 @@ import {
 } from 'date-fns';
 import { StayDatesDialog } from '@/components/StayDatesDialog';
 import { readVillaSearch, searchValidation } from '@/lib/villa-search';
-import { getVillaById, formatINR, Villa } from '@/lib/villas';
+import { getVillaById, formatINR, soulstoneVillaId, Villa } from '@/lib/villas';
+import { getSoulstoneStartingNightlyRate, priceSoulstoneStay, soulstoneRates } from '@/lib/soulstone-pricing';
 import { getEffectiveVillaById } from '@/lib/admin-store';
 import { destinationPhotos } from '@/lib/destination-photos';
 import { maharashtraGuides } from '@/lib/maharashtra';
@@ -82,6 +85,14 @@ function AmenityIcon({ name }: { name: string }) {
       return <Flame size={20} />;
     case 'Wind':
       return <Wind size={20} />;
+    case 'Bath':
+      return <Bath size={20} />;
+    case 'Trees':
+      return <Trees size={20} />;
+    case 'Gamepad2':
+      return <Gamepad2 size={20} />;
+    case 'Users':
+      return <Users size={20} />;
     case 'Compass':
       return <Compass size={20} />;
     default:
@@ -94,12 +105,11 @@ export default function PropertyDetailPage() {
   const villaId = params.id as string;
   const query = readVillaSearch(useSearchParams());
 
-  const [villa, setVilla] = useState<Villa | undefined>(undefined);
+  const [villa, setVilla] = useState(() => getVillaById(villaId));
 
   useEffect(() => {
     const syncVilla = () => {
-      const v = getEffectiveVillaById(villaId) || getVillaById(villaId);
-      setVilla(v);
+      setVilla(getEffectiveVillaById(villaId));
     };
     syncVilla();
     window.addEventListener('bookstay-villas-updated', syncVilla);
@@ -110,7 +120,13 @@ export default function PropertyDetailPage() {
     };
   }, [villaId]);
 
-  if (!villa) return <main className="section-pad"><h1>Stay unavailable</h1><Link href="/stays">Browse stays</Link></main>;
+  if (!villa || villa.id !== villaId) return (
+    <main className="results-empty">
+      <h1>Stay unavailable</h1>
+      <Link className="outline-link" href="/stays">Browse available stays</Link>
+    </main>
+  );
+
   if (searchValidation(query)) {
     return <main className="section-pad">
       <h1>Choose your stay dates</h1>
@@ -128,33 +144,37 @@ function PropertyDetails({ villa }: { villa: Villa }) {
   const searchParams = useSearchParams();
   const isAashray = villa.id === 'aashray-villa';
   const displayPrice = (amount: number) => isAashray ? 'XXX' : villa.currency + formatINR(amount);
+  const isSoulstone = villa.id === soulstoneVillaId;
+  const sleepingRooms = villa.rooms?.length ? villa.rooms : isSoulstone
+    ? Array.from({ length: villa.bedrooms }, (_, index) => ({
+        name: `Bedroom ${index + 1}`, bedType: '', features: 'Air-conditioned bedroom', enSuite: false,
+      }))
+    : [];
+  const caretakerSupport = isSoulstone && villa.amenities.find((amenity) => amenity.label === '2 dedicated caretakers');
+  const nightlyRate = villa.pricePerNight;
+  const displayRate = isSoulstone && nightlyRate !== null ? getSoulstoneStartingNightlyRate(nightlyRate) : nightlyRate;
+  const localGuide = maharashtraGuides.find((guide) => guide.name === villa.region);
+  const destinationPhoto = localGuide && destinationPhotos[localGuide.name];
   const today = useMemo(() => startOfToday(), []);
+  const search = readVillaSearch(searchParams);
 
   const [checkIn, setCheckIn] = useState<Date | null>(() => parseISO(searchParams.get('checkIn') ?? ''));
   const [checkOut, setCheckOut] = useState<Date | null>(() => parseISO(searchParams.get('checkOut') ?? ''));
 
   // Guests & Rooms state
-  const [adults, setAdults] = useState<number>(() => {
-    const a = searchParams.get('adults');
-    return a ? Math.max(1, parseInt(a, 10)) : 2;
-  });
-  const [childrenCount, setChildrenCount] = useState<number>(() => {
-    const c = searchParams.get('children');
-    return c ? Math.max(0, parseInt(c, 10)) : 0;
-  });
-  const [roomsCount, setRoomsCount] = useState<number>(() => {
-    const r = searchParams.get('rooms');
-    return r ? Math.max(1, parseInt(r, 10)) : 1;
-  });
+  const [adults, setAdults] = useState(search.adults);
+  const [childrenCount, setChildrenCount] = useState(search.children);
+  const [roomsCount, setRoomsCount] = useState(search.rooms);
 
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isGuestPickerOpen, setIsGuestPickerOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState<Date>(checkIn || today);
-  const [selectingMode, setSelectingMode] = useState<'in' | 'out'>('in');
+  const [selectingMode, setSelectingMode] = useState<'in' | 'out'>(() => checkIn && !checkOut ? 'out' : 'in');
 
   // Lightbox / Full Gallery State
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
+  const closeGalleryRef = useRef<HTMLButtonElement>(null);
 
   // Share state
   const [copiedLink, setCopiedLink] = useState(false);
@@ -191,7 +211,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
   };
 
   // Meal Plan option: 'with-food' | 'without-food'
-  const [mealOption, setMealOption] = useState<'with-food' | 'without-food'>('with-food');
+  const [mealOption, setMealOption] = useState<'with-food' | 'without-food'>(isSoulstone ? 'without-food' : 'with-food');
 
   // Calculate nights and prices
   const totalGuests = adults + childrenCount;
@@ -203,12 +223,22 @@ function PropertyDetails({ villa }: { villa: Villa }) {
     return 0;
   }, [checkIn, checkOut]);
 
-  const MEAL_RATE_PER_GUEST_NIGHT = 2500;
-  const staySubtotal = villa.pricePerNight * nights;
-  const mealTotal = mealOption === 'with-food' ? MEAL_RATE_PER_GUEST_NIGHT * totalGuests * nights : 0;
+  const dateError = !checkIn || isBefore(checkIn, today) || !nights;
+  const bookingError = dateError
+    ? 'Choose check-in and checkout dates to see the total.'
+    : villa.maxGuests !== null && totalGuests > villa.maxGuests
+      ? `Choose up to ${villa.maxGuests} guests.`
+      : roomsCount > villa.bedrooms ? `Choose up to ${villa.bedrooms} bedrooms.` : null;
+  const needsDates = isSoulstone && dateError;
+  const soulstoneQuote = isSoulstone && !bookingError && checkIn && checkOut && nightlyRate !== null
+    ? priceSoulstoneStay(checkIn, checkOut, nightlyRate, totalGuests, mealOption === 'with-food')
+    : null;
+  const foodIncludedNights = soulstoneQuote?.foodIncludedNights ?? 0;
+  const staySubtotal = soulstoneQuote?.staySubtotal ?? (nightlyRate ?? 0) * nights;
+  const mealTotal = soulstoneQuote?.mealTotal ?? (mealOption === 'with-food' ? 2500 * totalGuests * nights : 0);
   const subtotal = staySubtotal + mealTotal;
-  const cleaningFee = 3500;
-  const serviceFee = Math.round(subtotal * 0.05);
+  const cleaningFee = isSoulstone ? 0 : 3500;
+  const serviceFee = isSoulstone ? 0 : Math.round(subtotal * 0.05);
   const totalPrice = subtotal + cleaningFee + serviceFee;
 
   // Calendar Day Click Handler
@@ -234,7 +264,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
 
   // Confirm Reservation Action -> Navigate to Guest Details & Checkout Page
   const handleConfirmReservation = () => {
-    if (!checkIn || !checkOut || !isAfter(checkOut, checkIn)) return;
+    if (isAashray || nightlyRate === null || bookingError || !checkIn || !checkOut || isReserving) return;
     setIsReserving(true);
 
     const pendingCheckout = {
@@ -244,6 +274,8 @@ function PropertyDetails({ villa }: { villa: Villa }) {
       villaImage: villa.image,
       checkIn: format(checkIn, 'dd MMM yyyy'),
       checkOut: format(checkOut, 'dd MMM yyyy'),
+      arrivalDate: format(checkIn, 'yyyy-MM-dd'),
+      departureDate: format(checkOut, 'yyyy-MM-dd'),
       nights,
       guests: totalGuests,
       adults,
@@ -251,6 +283,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
       rooms: roomsCount,
       mealPlan: mealOption,
       mealPrice: mealTotal,
+      foodIncludedNights,
       staySubtotal,
       cleaningFee,
       serviceFee,
@@ -268,6 +301,19 @@ function PropertyDetails({ villa }: { villa: Villa }) {
     router.push(`/checkout/${villa.id}`);
   };
 
+  const handleBookingAction = () => {
+    if (!needsDates) {
+      handleConfirmReservation();
+      return;
+    }
+    const validCheckIn = checkIn && !isBefore(checkIn, today);
+    setCalendarMonth(validCheckIn ? checkIn : today);
+    setSelectingMode(validCheckIn ? 'out' : 'in');
+    setIsGuestPickerOpen(false);
+    setIsDatePickerOpen(true);
+    datePickerRef.current?.scrollIntoView({ block: 'center' });
+  };
+
   // Calendar days generation
   const monthStart = startOfMonth(calendarMonth);
   const monthEnd = endOfMonth(monthStart);
@@ -275,9 +321,29 @@ function PropertyDetails({ villa }: { villa: Villa }) {
   const endDate = endOfWeek(monthEnd);
   const calendarDays = eachDayOfInterval({ start: startDate, end: endDate });
 
-  const galleryList = villa.galleryImages && villa.galleryImages.length > 0
+  const galleryPhotos = villa.galleryImages && villa.galleryImages.length > 0
     ? villa.galleryImages
     : [villa.image];
+  const soulstoneExterior = '/villas/soulstone/villa-and-pool.webp';
+  const galleryList = isSoulstone && galleryPhotos[0] === '/villas/soulstone/vaulted-bedroom.webp' && galleryPhotos.includes(soulstoneExterior)
+    ? [soulstoneExterior, ...galleryPhotos.filter((photo) => photo !== soulstoneExterior)]
+    : galleryPhotos;
+
+  useEffect(() => {
+    if (!isGalleryOpen) return;
+    const trigger = document.activeElement;
+    closeGalleryRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsGalleryOpen(false);
+      if (event.key === 'ArrowLeft') setActiveGalleryIndex((index) => (index - 1 + galleryList.length) % galleryList.length);
+      if (event.key === 'ArrowRight') setActiveGalleryIndex((index) => (index + 1) % galleryList.length);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (trigger instanceof HTMLElement) trigger.focus();
+    };
+  }, [isGalleryOpen, galleryList.length]);
 
   const locationParts = (villa.location?.trim() || villa.region || '').split(',').map((part) => part.trim()).filter(Boolean);
   const country = villa.country?.trim();
@@ -320,16 +386,14 @@ function PropertyDetails({ villa }: { villa: Villa }) {
         <section className="prop-header-section">
           <div className="prop-header-badge-row">
             <span className="prop-tag-badge">{villa.tag}</span>
-            {!isAashray && <>
-            <div className="prop-rating-pill">
+            {villa.rating && <div className="prop-rating-pill">
               <Star size={14} fill="currentColor" />
               <strong>{villa.rating}</strong>
               <span>({villa.reviewsCount} verified reviews)</span>
-            </div>
-            <span className="prop-verified-badge">
+            </div>}
+            {!isSoulstone && !isAashray && <span className="prop-verified-badge">
               <ShieldCheck size={14} /> Bookstay Verified Sanctuary
-            </span>
-            </>}
+            </span>}
           </div>
 
           <h1 className="prop-title">{villa.name}</h1>
@@ -344,7 +408,9 @@ function PropertyDetails({ villa }: { villa: Villa }) {
         <section className="prop-gallery-section">
           <div className="prop-mosaic-grid">
             {/* Primary Featured Large Photo */}
-            <div
+            <button
+              type="button"
+              aria-label={`View cover photo of ${villa.name}`}
               className="mosaic-item mosaic-item-primary"
               onClick={() => {
                 setActiveGalleryIndex(0);
@@ -355,13 +421,15 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               <div className="mosaic-hover-overlay">
                 <span>View Fullscreen</span>
               </div>
-            </div>
+            </button>
 
             {/* Supporting 4 Grid Photos */}
             <div className="mosaic-subgrid">
               {galleryList.slice(1, 5).map((imgUrl, idx) => (
-                <div
+                <button
                   key={idx}
+                  type="button"
+                  aria-label={`View photo ${idx + 2} of ${villa.name}`}
                   className="mosaic-item mosaic-item-sub"
                   onClick={() => {
                     setActiveGalleryIndex(idx + 1);
@@ -372,12 +440,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                   <div className="mosaic-hover-overlay">
                     <span>View Photo</span>
                   </div>
-                  {idx === 3 && galleryList.length > 5 && (
-                    <div className="mosaic-more-badge">
-                      <span>+{galleryList.length - 4} photos</span>
-                    </div>
-                  )}
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -405,45 +468,48 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                 <BedDouble size={20} />
                 <div>
                   <strong>{villa.bedrooms} Bedrooms</strong>
-                  <span>Private En-Suites</span>
+                  <span>{isSoulstone ? 'Air-conditioned' : 'Private En-Suites'}</span>
                 </div>
               </div>
               <div className="spec-card">
-                <Users size={20} />
+                {villa.maxGuests === null ? <><Waves size={20} /><div><strong>Private pool</strong></div></> : <><Users size={20} />
                 <div>
                   <strong>Up to {villa.maxGuests} Guests</strong>
                   <span>Spacious Living</span>
-                </div>
+                </div></>}
               </div>
               <div className="spec-card">
                 <Bath size={20} />
                 <div>
                   <strong>{villa.bathrooms} Bathrooms</strong>
-                  <span>Luxury Marble & Soaking Tubs</span>
+                  <span>{isSoulstone ? 'With geysers' : 'Luxury Marble & Soaking Tubs'}</span>
                 </div>
               </div>
             </div>
 
             {/* About & Description */}
             <div className="prop-section-box">
-              <h2 className="section-title">About this Luxury Estate</h2>
+              <h2 className="section-title">About the villa</h2>
               <p className="prop-description-text">
                 {villa.longDescription || villa.description}
               </p>
             </div>
 
-            {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
-              <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
-                <h2 className="section-title">Explore around {guide.name}</h2>
-                <figure className="sightseeing-destination-photo"><img src={destinationPhotos[guide.name].src} alt={destinationPhotos[guide.name].alt} loading="lazy" decoding="async" /><figcaption>{destinationPhotos[guide.name].alt} · <a href={destinationPhotos[guide.name].source} target="_blank" rel="noopener noreferrer">{destinationPhotos[guide.name].author}</a> · <a href={destinationPhotos[guide.name].licenseUrl} target="_blank" rel="noopener noreferrer">{destinationPhotos[guide.name].license}</a> · Cropped for display</figcaption></figure>
-                <p className="prop-description-text">{guide.description}</p>
-                <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
-              </section>
-            ))}
+            {localGuide && <section className="prop-section-box" aria-label="Local sightseeing">
+              <h2 className="section-title">Explore around {localGuide.name}</h2>
+              {destinationPhoto && <figure className="sightseeing-destination-photo">
+                <img src={destinationPhoto.src} alt={destinationPhoto.alt} loading="lazy" decoding="async" />
+                <figcaption>
+                  {destinationPhoto.alt} · <a href={destinationPhoto.source}>{destinationPhoto.author}</a> · <a href={destinationPhoto.licenseUrl}>{destinationPhoto.license}</a> · Cropped for display
+                </figcaption>
+              </figure>}
+              <p className="prop-description-text">{localGuide.description}</p>
+              <ul className="sightseeing-places">{localGuide.places.map((place) => <li key={place}><MapPin size={15} aria-hidden="true" />{place}</li>)}</ul>
+            </section>}
 
             {/* Luxury Amenities */}
             <div className="prop-section-box">
-              <h2 className="section-title">Luxury Amenities & Inclusions</h2>
+              <h2 className="section-title">Amenities &amp; Inclusions</h2>
               <div className="amenities-grid">
                 {villa.amenities.map((am, i) => (
                   <div key={i} className="amenity-card">
@@ -460,17 +526,17 @@ function PropertyDetails({ villa }: { villa: Villa }) {
             </div>
 
             {/* Sleeping Arrangements */}
-            {villa.rooms && villa.rooms.length > 0 && (
+            {sleepingRooms.length > 0 && (
               <div className="prop-section-box">
                 <h2 className="section-title">Sleeping Arrangements</h2>
                 <div className="rooms-grid">
-                  {villa.rooms.map((room, i) => (
+                  {sleepingRooms.map((room, i) => (
                     <div key={i} className="room-card">
                       <div className="room-header">
                         <BedDouble size={20} />
                         <h4>{room.name}</h4>
                       </div>
-                      <span className="room-bed-type">{room.bedType}</span>
+                      {room.bedType && <span className="room-bed-type">{room.bedType}</span>}
                       <p className="room-features">{room.features}</p>
                       {room.enSuite && (
                         <span className="room-ensuite-badge">
@@ -483,16 +549,8 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               </div>
             )}
 
-            {maharashtraGuides.filter((guide) => guide.name === villa.region).map((guide) => (
-              <section className="prop-section-box" key={guide.name} aria-label="Local sightseeing">
-                <h2 className="section-title">Explore around {guide.name}</h2>
-                <p className="prop-description-text">{guide.description}</p>
-                <ul className="sightseeing-places">{guide.places.map((place) => <li key={place}><MapPin size={15} />{place}</li>)}</ul>
-              </section>
-            ))}
-
             {/* Host & Concierge Guarantee */}
-            <div className="prop-section-box host-box">
+            {villa.host && <div className="prop-section-box host-box">
               <div className="host-header">
                 <img src={villa.host.avatar} alt={villa.host.name} className="host-avatar" />
                 <div>
@@ -516,7 +574,18 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                   <span>{villa.rating} / 5.0</span>
                 </div>
               </div>
-            </div>
+            </div>}
+
+            {!villa.host && caretakerSupport && <section className="prop-section-box host-box">
+              <div className="host-header">
+                <Users size={28} aria-hidden="true" />
+                <div>
+                  <h2 className="host-name">Your host</h2>
+                  <span className="host-role">{caretakerSupport.label}</span>
+                </div>
+              </div>
+              <p className="host-note">{caretakerSupport.description}</p>
+            </section>}
 
             {/* Guest Reviews */}
             {villa.reviews && villa.reviews.length > 0 && (
@@ -553,7 +622,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
 
             {/* House Rules & Policies */}
             <div className="prop-section-box">
-              <h2 className="section-title">Stay Policies & House Rules</h2>
+              <h2 className="section-title">Stay Policies &amp; House Rules</h2>
               <div className="rules-list">
                 {villa.houseRules.map((rule, idx) => (
                   <div key={idx} className="rule-item">
@@ -561,10 +630,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                     <span>{rule}</span>
                   </div>
                 ))}
-                <div className="rule-item">
+                {!isSoulstone && <div className="rule-item">
                   <ShieldCheck size={16} className="rule-icon" />
                   <span>Free cancellation up to 7 days before arrival date.</span>
-                </div>
+                </div>}
               </div>
             </div>
 
@@ -587,14 +656,18 @@ function PropertyDetails({ villa }: { villa: Villa }) {
           )}
           {/* RIGHT COLUMN: BOOKING RESERVATION CARD (STICKY) */}
           <div className="prop-right-column">
-            <div className="prop-booking-card" id="reservation-widget">
+            {displayRate === null ? <section className="prop-booking-card prop-booking-notice" id="reservation-widget">
+              <h2 className="section-title">Book with Bookstay</h2>
+              <p>Online booking opens once nightly rates are available.</p>
+            </section> : <div className="prop-booking-card" id="reservation-widget">
               <div className="booking-card-header">
                 <div className="booking-rate">
+                  {isSoulstone && <span className="unit">From</span>}
                   {!isAashray && <span className="currency">{villa.currency}</span>}
-                  <span className="price">{isAashray ? 'XXX' : formatINR(villa.pricePerNight)}</span>
+                  <span className="price">{isAashray ? 'XXX' : formatINR(displayRate)}</span>
                   <span className="unit">/ night</span>
                 </div>
-                {!isAashray && <div className="booking-score">
+                {villa.rating && <div className="booking-score">
                   <Star size={14} fill="currentColor" /> {villa.rating} ({villa.reviewsCount})
                 </div>}
               </div>
@@ -727,7 +800,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                           <span>{adults}</span>
                           <button
                             type="button"
-                            disabled={totalGuests >= villa.maxGuests}
+                            disabled={villa.maxGuests !== null && totalGuests >= villa.maxGuests}
                             onClick={() => setAdults(adults + 1)}
                           >
                             +
@@ -752,7 +825,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                           <span>{childrenCount}</span>
                           <button
                             type="button"
-                            disabled={totalGuests >= villa.maxGuests}
+                            disabled={villa.maxGuests !== null && totalGuests >= villa.maxGuests}
                             onClick={() => setChildrenCount(childrenCount + 1)}
                           >
                             +
@@ -798,14 +871,15 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               </div>
 
               {/* DINING & MEAL PREFERENCE SELECTOR */}
-              <div className="meal-plan-selector-box">
-                <label className="meal-plan-label">
+              {(!isSoulstone || !soulstoneQuote || nights > foodIncludedNights) && <div className="meal-plan-selector-box">
+                <div className="meal-plan-label">
                   <Utensils size={13} /> DINING &amp; MEAL PREFERENCE
-                </label>
+                </div>
                 <div className="meal-options-grid">
                   <button
                     type="button"
                     className={`meal-option-card ${mealOption === 'with-food' ? 'selected' : ''}`}
+                    aria-pressed={mealOption === 'with-food'}
                     onClick={() => setMealOption('with-food')}
                   >
                     <div className="meal-card-top">
@@ -813,20 +887,21 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                         <Utensils size={16} className="meal-icon" />
                         <strong>With Food</strong>
                       </div>
-                      <span className="meal-price-badge">{isAashray ? 'XXX' : '+₹2,500'} / guest / night</span>
+                      <span className="meal-price-badge">{isAashray ? 'XXX / guest / night' : isSoulstone ? `+₹${formatINR(soulstoneRates.foodPerGuest)} / guest / stay` : '+₹2,500 / guest / night'}</span>
                     </div>
                     <p className="meal-card-desc">
-                      {isAashray ? 'Meal packages require at least eight guests.' : 'Meals are included with this option.'}
+                      {isAashray ? 'Meal packages require at least eight guests.' : isSoulstone ? 'Add food for your group for the stay.' : 'All meals included: organic breakfast spread, royal thali lunch, evening high tea & multi-course dinner prepared fresh by your dedicated in-house private chef.'}
                     </p>
                     <div className="meal-card-radio">
                       <span className={`custom-radio ${mealOption === 'with-food' ? 'checked' : ''}`} />
-                      <span>{mealOption === 'with-food' ? `Selected (${displayPrice(mealTotal)})` : 'Select Gourmet Dining Plan'}</span>
+                      <span>{mealOption === 'with-food' ? (isSoulstone && !soulstoneQuote ? 'Selected' : `Selected (+₹${formatINR(mealTotal)})`) : (isSoulstone ? 'Select With Food' : 'Select Gourmet Dining Plan')}</span>
                     </div>
                   </button>
 
                   <button
                     type="button"
                     className={`meal-option-card ${mealOption === 'without-food' ? 'selected' : ''}`}
+                    aria-pressed={mealOption === 'without-food'}
                     onClick={() => setMealOption('without-food')}
                   >
                     <div className="meal-card-top">
@@ -837,7 +912,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                       <span className="meal-price-badge free">{isAashray ? 'XXX' : 'Included (₹0)'}</span>
                     </div>
                     <p className="meal-card-desc">
-                      {isAashray ? 'Villa stay only. The kitchen is available for light preparation.' : 'Villa accommodation only.'}
+                      {isAashray ? 'Villa stay only. The kitchen is available for light preparation.' : isSoulstone ? 'Villa accommodation with access to the equipped kitchen.' : 'Villa accommodation only. Self-catering kitchen access or order bespoke dishes a la carte on arrival.'}
                     </p>
                     <div className="meal-card-radio">
                       <span className={`custom-radio ${mealOption === 'without-food' ? 'checked' : ''}`} />
@@ -845,19 +920,22 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                     </div>
                   </button>
                 </div>
-              </div>
+              </div>}
 
               {/* TRANSPARENT PRICE BREAKDOWN */}
-              <div className="prop-price-breakdown">
+              {(!isSoulstone || soulstoneQuote) && <div className="prop-price-breakdown" aria-live="polite">
                 <div className="p-row">
                   <span>
-                    Villa Stay ({villa.currency}{isAashray ? 'XXX' : formatINR(villa.pricePerNight)} × {nights} nights)
+                    {isSoulstone ? `Villa stay (${nights} ${nights === 1 ? 'night' : 'nights'})` : `Villa Stay (${villa.currency}${(isAashray ? 'XXX' : formatINR(displayRate))} × ${nights} nights)`}
                   </span>
                   <span>
                     {displayPrice(staySubtotal)}
                   </span>
                 </div>
-                {mealOption === 'with-food' ? (
+                {isSoulstone && foodIncludedNights > 0 && <div className="p-row"><span>Food on 31 December</span><span>Included</span></div>}
+                {isSoulstone && mealTotal > 0 && <div className="p-row"><span>Food add-on</span><span>{villa.currency}{formatINR(mealTotal)}</span></div>}
+                {isSoulstone && mealOption === 'without-food' && foodIncludedNights === 0 && <div className="p-row"><span>Dining Plan: Villa Only</span><span>₹0</span></div>}
+                {!isSoulstone && (mealOption === 'with-food' ? (
                   <div className="p-row meal-highlight-row">
                     <span>
                       {isAashray ? 'Meal package' : 'Royal Gourmet Dining'} ({totalGuests} guests × {nights} nights)
@@ -871,8 +949,8 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                     <span>Dining Plan: Villa Only (No Meals)</span>
                     <span>{isAashray ? 'XXX' : '₹0'}</span>
                   </div>
-                )}
-                <div className="p-row">
+                ))}
+                {!isSoulstone && <><div className="p-row">
                   <span>Cleaning &amp; villa sanitization</span>
                   <span>
                     {displayPrice(cleaningFee)}
@@ -883,7 +961,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                   <span>
                     {displayPrice(serviceFee)}
                   </span>
-                </div>
+                </div></>}
                 <div className="p-divider" />
                 <div className="p-row p-total">
                   <strong>Total Amount (INR)</strong>
@@ -891,9 +969,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                     {displayPrice(totalPrice)}
                   </strong>
                 </div>
-              </div>
+              </div>}
 
               {/* PROMINENT CONFIRM RESERVATION BUTTON */}
+              {bookingError && <p role={needsDates ? undefined : 'alert'} className="cancellation-badge">{bookingError}</p>}
               <button
                 type="button"
                 className="prop-confirm-reservation-btn"
@@ -904,10 +983,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                 <span>Online booking unavailable</span>
               </button>
 
-              <p className="cancellation-badge">
+              {!isSoulstone && <p className="cancellation-badge">
                 <CheckCircle2 size={14} color="#16a34a" /> {isAashray ? 'The 50% advance is non-refundable.' : 'Free cancellation up to 7 days before arrival'}
-              </p>
-            </div>
+              </p>}
+            </div>}
           </div>
         </div>
       </main>
@@ -915,9 +994,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
       {/* FULLSCREEN PHOTO LIGHTBOX */}
       {isGalleryOpen && (
         <div className="lightbox-backdrop" onClick={() => setIsGalleryOpen(false)}>
-          <div className="lightbox-container" onClick={(e) => e.stopPropagation()}>
+          <div className="lightbox-container" role="dialog" aria-label={`${villa.name} photo gallery`} onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
+              ref={closeGalleryRef}
               className="lightbox-close-btn"
               onClick={() => setIsGalleryOpen(false)}
               aria-label="Close photo gallery"
@@ -935,6 +1015,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               <button
                 type="button"
                 className="lightbox-nav-btn prev"
+                aria-label="Previous photo"
                 onClick={() =>
                   setActiveGalleryIndex(
                     (activeGalleryIndex - 1 + galleryList.length) % galleryList.length
@@ -946,6 +1027,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               <button
                 type="button"
                 className="lightbox-nav-btn next"
+                aria-label="Next photo"
                 onClick={() =>
                   setActiveGalleryIndex((activeGalleryIndex + 1) % galleryList.length)
                 }
@@ -960,9 +1042,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                   key={i}
                   type="button"
                   className={`lightbox-thumb-btn ${i === activeGalleryIndex ? 'active' : ''}`}
+                  aria-current={i === activeGalleryIndex ? 'true' : undefined}
                   onClick={() => setActiveGalleryIndex(i)}
                 >
-                  <img src={img} alt={`Thumb ${i + 1}`} />
+                  <img src={img} alt={`Photo ${i + 1}`} loading="lazy" />
                 </button>
               ))}
             </div>
@@ -1048,13 +1131,14 @@ function PropertyDetails({ villa }: { villa: Villa }) {
       )}
 
       {/* MOBILE STICKY BOTTOM RESERVATION BAR */}
-      <div className="mobile-sticky-bar">
+      {displayRate !== null && <div className="mobile-sticky-bar">
         <div>
           <span className="mob-rate">
-            {displayPrice(villa.pricePerNight)} <span>/ night</span>
+            {isSoulstone && !soulstoneQuote && <span>From </span>}
+            {displayPrice(soulstoneQuote ? totalPrice : displayRate)} <span>{soulstoneQuote ? 'total' : '/ night'}</span>
           </span>
           <span className="mob-nights">
-            {nights} nights · {displayPrice(totalPrice)} total
+            {needsDates ? 'Choose dates for the total' : <>{nights} {nights === 1 ? 'night' : 'nights'}{!isSoulstone && ` · ${displayPrice(totalPrice)} total`}</>}
           </span>
         </div>
         <button
@@ -1064,7 +1148,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
         >
           Online booking unavailable
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
