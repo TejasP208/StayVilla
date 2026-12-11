@@ -45,9 +45,9 @@ export default function ReviewPage() {
       return;
     }
     try {
-      const { data } = await supabase.from('guest_bookings').select('booking');
+      const { data } = await supabase.from('guest_bookings').select('booking').or('booking->>demo.is.null,booking->>demo.neq.true');
       const cloudBookings = (data ?? []).map(row => row.booking as ReviewBooking);
-      const matches = [...cloudBookings, ...readList<ReviewBooking>('bookstay-bookings')].filter(booking =>
+      const matches = cloudBookings.filter(booking =>
         (booking.status === 'Confirmed' || booking.status === 'Completed') &&
         typeof booking.guestPhone === 'string' && normalizePhone(booking.guestPhone) === number
       );

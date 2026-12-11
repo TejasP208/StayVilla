@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { addDays, differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
-import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, ChevronDown, MapPin, Search, Star, Users } from 'lucide-react';
+import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { ArrowLeft, ArrowRight, BedDouble, MapPin, Search, Star, Users } from 'lucide-react';
 import type { LatLngBounds } from 'leaflet';
+import { StayDatesDialog } from '@/components/StayDatesDialog';
 import { BookstayLogo } from '@/components/BookstayLogo';
-import { allVillas, formatINR, popularDestinations, isMaharashtraVilla } from '@/lib/villas';
+import { allVillas, formatINR, isMaharashtraVilla } from '@/lib/villas';
 import { getEffectiveVillas } from '@/lib/admin-store';
 import { compactMapMedia, mapPreviews } from '@/lib/stay-map-previews';
 import { filterSearchVillas, readVillaSearch, searchParams, searchValidation } from '@/lib/villa-search';
@@ -19,29 +20,8 @@ const VillaSearchMap = dynamic(() => import('./VillaSearchMap'), {
   loading: () => <div className={styles.map} role="status"><p className={styles.loading}>Loading map…</p></div>,
 });
 
-function preventDateSegmentSelection(event: MouseEvent<HTMLInputElement>) {
-  if (event.button === 0 && typeof event.currentTarget.showPicker === 'function') {
-    event.preventDefault();
-  }
-}
-
-function openDatePicker(event: MouseEvent<HTMLInputElement>) {
-  try {
-    event.currentTarget.showPicker?.();
-  } catch {
-    event.currentTarget.focus();
-  }
-}
-
 function SearchResults({ featured = false, search }: { featured?: boolean; search: string }) {
   const query = useMemo(() => readVillaSearch(new URLSearchParams(search)), [search]);
-  const today = format(new Date(), 'yyyy-MM-dd');
-  const [checkIn, setCheckIn] = useState(query.checkIn >= today && isValid(parseISO(query.checkIn)) ? query.checkIn : '');
-  const [dateNotice, setDateNotice] = useState('');
-  const earliestCheckout = checkIn && isValid(parseISO(checkIn)) ? format(addDays(parseISO(checkIn), 1), 'yyyy-MM-dd') : '';
-  const [checkOut, setCheckOut] = useState(
-    checkIn && query.checkOut > checkIn && isValid(parseISO(query.checkOut)) ? query.checkOut : ''
-  );
   const hasDates = Boolean(query.checkIn && query.checkOut);
   const validation = featured || (!query.checkIn && !query.checkOut) ? null : searchValidation(query);
   const [villas, setVillas] = useState(allVillas);
@@ -56,9 +36,8 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
     return () => { window.removeEventListener('bookstay-villas-updated', update); window.removeEventListener('storage', update); };
   }, []);
   const initialMatches = useMemo(() => {
-    if (validation) return [];
     return featured ? villas.filter(isMaharashtraVilla) : filterSearchVillas(villas, query);
-  }, [villas, query, validation, featured]);
+  }, [villas, query, featured]);
   const areaMatches = useMemo(() => area
     ? filterSearchVillas(villas, { ...query, location: '' }).filter(({ latitude, longitude }) =>
       Number.isFinite(latitude) && Number.isFinite(longitude) && area.contains([latitude, longitude]))
@@ -71,7 +50,7 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
     return result;
   }, [areaMatches, sort]);
   const nights = validation || !hasDates ? 0 : differenceInCalendarDays(parseISO(query.checkOut), parseISO(query.checkIn));
-  const propertyQuery = featured ? '' : searchParams(query).toString();
+  const propertyQuery = hasDates && !searchValidation(query) ? searchParams(query).toString() : '';
   const mapPreview = !featured && !validation && (query.location
     ? mapPreviews.find(({ destination }) => destination.toLowerCase() === query.location.toLowerCase())
     : mapPreviews[0]);
@@ -91,62 +70,8 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
         <p>Explore places to stay in Lonavala, Alibaug, Karjat, Mahabaleshwar, Kalyan and Panvel.</p>
       </div>}
       {featured && <Link href="/search" className="outline-link featured-search-link"><Search size={16} /> Search by dates and guests</Link>}
-      {!featured && <details className={`results-edit ${styles.searchEdit}`} open={!!validation || !hasDates}>
-        <summary className={styles.summary}>
-          <span className={styles.destinationIcon}><MapPin size={20} aria-hidden="true" /></span>
-          <span className={styles.searchText}>
-            <strong>{query.location || 'Maharashtra'}</strong>
-            <span className={styles.tripDetails}>
-              {hasDates && !validation && <span><CalendarDays size={14} aria-hidden="true" />{format(parseISO(query.checkIn), 'd MMM')} – {format(parseISO(query.checkOut), 'd MMM yyyy')}</span>}
-              <span><Users size={14} aria-hidden="true" />{query.adults + query.children} {query.adults + query.children === 1 ? 'guest' : 'guests'}{query.infants > 0 ? ' · ' + query.infants + (query.infants === 1 ? ' infant' : ' infants') : ''}</span>
-            </span>
-          </span>
-          <span className={styles.modify}>Edit search <ChevronDown size={16} aria-hidden="true" /></span>
-        </summary>
-        <form action="/search" method="get" className="results-search-form">
-          <label className="results-location">
-            Destination
-            <select name="location" key={query.location} defaultValue={query.location}>
-              <option value="">Anywhere in Maharashtra</option>
-              {Array.from(new Set([
-                ...popularDestinations,
-                ...villas.filter(isMaharashtraVilla).map(villa => villa.region.trim()).filter(Boolean),
-                ...(query.location ? [query.location] : []),
-              ])).map(name => <option key={name} value={name}>{name}</option>)}
-            </select>
-          </label>
-          <label>Check in
-            <input type="date" onMouseDown={preventDateSegmentSelection} onClick={openDatePicker} name="checkIn" value={checkIn} min={today} required={Boolean(checkOut)}
-              onChange={event => {
-                const next = event.target.value;
-                setCheckIn(next);
-                const checkoutCleared = Boolean(checkOut) && (!next || checkOut <= next);
-                if (checkoutCleared) setCheckOut('');
-                setDateNotice(checkoutCleared && next ? 'Check-out was cleared. Select a date after check-in.' : '');
-              }} />
-          </label>
-          <label>Check out
-            <input type="date" onMouseDown={preventDateSegmentSelection} onClick={openDatePicker} name="checkOut" value={checkOut} min={earliestCheckout}
-              disabled={!earliestCheckout} required={Boolean(checkIn)}
-              aria-describedby="results-date-note"
-              onChange={event => {
-                const next = event.target.value;
-                const invalid = Boolean(next) && next < earliestCheckout;
-                setCheckOut(invalid ? '' : next);
-                setDateNotice(invalid ? 'Check-out must be after check-in.' : '');
-              }} />
-          </label>
-          <label>Adults<input type="number" name="adults" defaultValue={query.adults} min={1} max={50} required /></label>
-          <label>Children<input type="number" name="children" defaultValue={query.children} min={0} max={50} required /></label>
-          <label>Infants<input type="number" name="infants" defaultValue={query.infants} min={0} max={10} required /></label>
-          <label>Bedrooms<input type="number" name="rooms" defaultValue={query.rooms} min={1} max={20} required /></label>
-          <div className="results-search-actions">
-            <p id="results-date-note" role="status">{dateNotice || (checkIn ? 'Check-out must be after check-in.' : 'Add dates to see a trip total.')}</p>
-            <button type="submit" className="modal-primary-btn results-update-button"><Search size={16} aria-hidden="true" /> Update search</button>
-          </div>
-        </form>
-      </details>}
-      {validation ? <div className="results-empty" role="alert"><h2>Check your travel dates</h2><p>{validation}</p></div> : <div className={featured ? undefined : styles.layout}>
+
+      <div className={featured ? undefined : styles.layout}>
         {!featured && <VillaSearchMap key={mapRevision} initialVillas={initialMatches} villas={areaMatches} propertyQuery={propertyQuery} onSearchArea={setArea} />}
         <section className={featured ? undefined : styles.resultsPanel} aria-label={featured ? 'Featured stays' : 'Search results'}>
         <div className={`results-toolbar ${featured ? '' : styles.toolbar}`}>
@@ -159,16 +84,21 @@ function SearchResults({ featured = false, search }: { featured?: boolean; searc
           setMapRevision((revision) => revision + 1);
         }}>Back to original search area</button>}
         {matches.length ? <div className={`villa-grid results-grid ${featured ? '' : styles.cards}`}>{matches.map((villa) => {
-          const href = '/property/' + encodeURIComponent(villa.id) + (propertyQuery ? '?' + propertyQuery : '');
+          const href = '/property/' + encodeURIComponent(villa.id) + '?' + propertyQuery;
+          const openStay = (label: React.ReactNode, className?: string, accessibleLabel?: string) => propertyQuery
+            ? <Link href={href} className={className} aria-label={accessibleLabel}>{label}</Link>
+            : <StayDatesDialog villaId={villa.id} villaName={villa.name} initial={{ ...query, location: villa.region }}>
+                <button type="button" className={className} aria-label={accessibleLabel}>{label}</button>
+              </StayDatesDialog>;
           return <article className="villa-card" key={villa.id}>
-            <Link href={href} className="villa-image-wrap results-image" aria-label={'View ' + villa.name}><img src={villa.image} alt={villa.name} loading="lazy" onError={(event) => { if (!event.currentTarget.src.endsWith('/hero-villa.jpg')) event.currentTarget.src = '/hero-villa.jpg'; }} /><span className="villa-tag">{villa.tag}</span></Link>
-            <div className="villa-info"><div><h2><Link href={href}>{villa.name}</Link></h2><p><MapPin size={14} /> {villa.location}</p></div><div className="rating"><Star size={14} fill="currentColor" />{villa.rating}</div></div>
+            {openStay(<><img src={villa.image} alt={villa.name} loading="lazy" onError={(event) => { if (!event.currentTarget.src.endsWith('/hero-villa.jpg')) event.currentTarget.src = '/hero-villa.jpg'; }} /><span className="villa-tag">{villa.tag}</span></>, 'villa-image-wrap results-image', (propertyQuery ? 'View ' : 'Choose dates for ') + villa.name)}
+            <div className="villa-info"><div><h2>{openStay(villa.name, 'stay-title-button')}</h2><p><MapPin size={14} /> {villa.location}</p></div>{villa.reviewsCount > 0 && <div className="rating"><Star size={14} fill="currentColor" />{villa.rating}</div>}</div>
             <div className="villa-features"><span><BedDouble size={14} />{villa.bedrooms} bedrooms</span><span><Users size={14} />Up to {villa.maxGuests} guests</span></div>
-            <div className="villa-meta"><div className="pricing-block"><div className="rate-per-night"><strong>{villa.currency}{formatINR(villa.pricePerNight)}</strong><span> / night</span></div>{!featured && nights > 0 && <span className="results-subtotal">{villa.currency}{formatINR(villa.pricePerNight * nights)} for {nights} nights · fees extra</span>}</div><Link className="reserve-card-btn" href={href}>View stay <ArrowRight size={14} /></Link></div>
+            <div className="villa-meta"><div className="pricing-block"><div className="rate-per-night">{villa.pricePerNight > 0 ? <><strong>{villa.currency}{formatINR(villa.pricePerNight)}</strong><span> / night</span></> : <strong>Rate on request</strong>}</div>{!featured && nights > 0 && villa.pricePerNight > 0 && <span className="results-subtotal">{villa.currency}{formatINR(villa.pricePerNight * nights)} for {nights} nights · fees extra</span>}</div>{openStay(<>{propertyQuery ? 'View stay' : 'Choose dates'} <ArrowRight size={14} /></>, 'reserve-card-btn')}</div>
           </article>;
-        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{area ? 'No stays in this area' : 'No stays match this search'}</h2><p>{area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all stays <ArrowRight size={16} /></Link></div>}
+        })}</div> : <div className="results-empty"><MapPin size={32} /><h2>{villas.length === 0 ? 'No stays are listed yet' : area ? 'No stays in this area' : 'No stays match this search'}</h2><p>{villas.length === 0 ? 'Check back when new stays are added.' : area ? 'Pan or zoom out on the map to search a wider area.' : 'Try another destination, fewer guests or fewer bedrooms.'}</p><Link className="outline-link" href={'/search?' + searchParams({...query, location:'', adults:2, children:0, infants:0, rooms:1}).toString()}>Show all stays <ArrowRight size={16} /></Link></div>}
         </section>
-      </div>}
+      </div>
     </main>
   </div>;
 }

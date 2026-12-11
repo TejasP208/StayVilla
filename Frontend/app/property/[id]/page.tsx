@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import {
   format,
+  parseISO,
   addDays,
   differenceInCalendarDays,
   startOfToday,
@@ -50,7 +51,9 @@ import {
   addMonths,
   subMonths,
 } from 'date-fns';
-import { allVillas, getVillaById, formatINR, Villa } from '@/lib/villas';
+import { StayDatesDialog } from '@/components/StayDatesDialog';
+import { readVillaSearch, searchValidation } from '@/lib/villa-search';
+import { getVillaById, formatINR, Villa } from '@/lib/villas';
 import { getEffectiveVillaById } from '@/lib/admin-store';
 import { destinationPhotos } from '@/lib/destination-photos';
 import { maharashtraGuides } from '@/lib/maharashtra';
@@ -88,15 +91,14 @@ function AmenityIcon({ name }: { name: string }) {
 
 export default function PropertyDetailPage() {
   const params = useParams();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const villaId = params.id as string;
+  const query = readVillaSearch(useSearchParams());
 
-  const [villa, setVilla] = useState<Villa>(() => getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas[0]);
+  const [villa, setVilla] = useState<Villa | undefined>(undefined);
 
   useEffect(() => {
     const syncVilla = () => {
-      const v = getEffectiveVillaById(villaId) || getVillaById(villaId) || allVillas[0];
+      const v = getEffectiveVillaById(villaId) || getVillaById(villaId);
       setVilla(v);
     };
     syncVilla();
@@ -108,26 +110,28 @@ export default function PropertyDetailPage() {
     };
   }, [villaId]);
 
+  if (!villa) return <main className="section-pad"><h1>Stay unavailable</h1><Link href="/stays">Browse stays</Link></main>;
+  if (searchValidation(query)) {
+    return <main className="section-pad">
+      <h1>Choose your stay dates</h1>
+      <p>Select check-in and check-out dates to view {villa.name}.</p>
+      <StayDatesDialog villaId={villa.id} villaName={villa.name} initial={{ ...query, location: villa.region }} defaultOpen>
+        <button type="button" className="outline-link">Choose dates</button>
+      </StayDatesDialog>
+    </main>;
+  }
+  return <PropertyDetails key={villa.id + query.checkIn + query.checkOut} villa={villa} />;
+}
+
+function PropertyDetails({ villa }: { villa: Villa }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isAashray = villa.id === 'aashray-villa';
+  const displayPrice = (amount: number) => isAashray ? 'XXX' : villa.currency + formatINR(amount);
   const today = useMemo(() => startOfToday(), []);
 
-  // Dates state
-  const [checkIn, setCheckIn] = useState<Date | null>(() => {
-    const qIn = searchParams.get('checkIn');
-    if (qIn) {
-      const parsed = new Date(qIn);
-      if (!isNaN(parsed.getTime())) return parsed;
-    }
-    return addDays(today, 14);
-  });
-
-  const [checkOut, setCheckOut] = useState<Date | null>(() => {
-    const qOut = searchParams.get('checkOut');
-    if (qOut) {
-      const parsed = new Date(qOut);
-      if (!isNaN(parsed.getTime())) return parsed;
-    }
-    return addDays(today, 21);
-  });
+  const [checkIn, setCheckIn] = useState<Date | null>(() => parseISO(searchParams.get('checkIn') ?? ''));
+  const [checkOut, setCheckOut] = useState<Date | null>(() => parseISO(searchParams.get('checkOut') ?? ''));
 
   // Guests & Rooms state
   const [adults, setAdults] = useState<number>(() => {
@@ -194,9 +198,9 @@ export default function PropertyDetailPage() {
   const nights = useMemo(() => {
     if (checkIn && checkOut) {
       const diff = differenceInCalendarDays(checkOut, checkIn);
-      return diff > 0 ? diff : 7;
+      return Math.max(0, diff);
     }
-    return 7;
+    return 0;
   }, [checkIn, checkOut]);
 
   const MEAL_RATE_PER_GUEST_NIGHT = 2500;
@@ -214,13 +218,12 @@ export default function PropertyDetailPage() {
     if (selectingMode === 'in') {
       setCheckIn(day);
       if (checkOut && (isBefore(checkOut, day) || isSameDay(checkOut, day))) {
-        setCheckOut(addDays(day, 2));
+        setCheckOut(null);
       }
       setSelectingMode('out');
     } else {
-      if (checkIn && isBefore(day, checkIn)) {
-        setCheckIn(day);
-        setSelectingMode('out');
+      if (!checkIn || !isAfter(day, checkIn)) {
+        return;
       } else {
         setCheckOut(day);
         setIsDatePickerOpen(false);
@@ -231,6 +234,7 @@ export default function PropertyDetailPage() {
 
   // Confirm Reservation Action -> Navigate to Guest Details & Checkout Page
   const handleConfirmReservation = () => {
+    if (!checkIn || !checkOut || !isAfter(checkOut, checkIn)) return;
     setIsReserving(true);
 
     const pendingCheckout = {
@@ -238,8 +242,8 @@ export default function PropertyDetailPage() {
       villaName: villa.name,
       villaLocation: villa.location,
       villaImage: villa.image,
-      checkIn: checkIn ? format(checkIn, 'dd MMM yyyy') : format(addDays(today, 14), 'dd MMM yyyy'),
-      checkOut: checkOut ? format(checkOut, 'dd MMM yyyy') : format(addDays(today, 21), 'dd MMM yyyy'),
+      checkIn: format(checkIn, 'dd MMM yyyy'),
+      checkOut: format(checkOut, 'dd MMM yyyy'),
       nights,
       guests: totalGuests,
       adults,
@@ -316,6 +320,7 @@ export default function PropertyDetailPage() {
         <section className="prop-header-section">
           <div className="prop-header-badge-row">
             <span className="prop-tag-badge">{villa.tag}</span>
+            {!isAashray && <>
             <div className="prop-rating-pill">
               <Star size={14} fill="currentColor" />
               <strong>{villa.rating}</strong>
@@ -324,6 +329,7 @@ export default function PropertyDetailPage() {
             <span className="prop-verified-badge">
               <ShieldCheck size={14} /> Bookstay Verified Sanctuary
             </span>
+            </>}
           </div>
 
           <h1 className="prop-title">{villa.name}</h1>
@@ -390,7 +396,8 @@ export default function PropertyDetailPage() {
 
         {/* MAIN TWO-COLUMN CONTENT & BOOKING SECTION */}
         <div className="prop-content-layout">
-          {/* LEFT COLUMN: PROPERTY INFO */}
+          {isAashray ? <AashraySections villa={villa} /> : (
+
           <div className="prop-left-column">
             {/* Specs Quick Strip */}
             <div className="prop-specs-bar">
@@ -577,18 +584,19 @@ export default function PropertyDetailPage() {
             )}
           </div>
 
+          )}
           {/* RIGHT COLUMN: BOOKING RESERVATION CARD (STICKY) */}
           <div className="prop-right-column">
             <div className="prop-booking-card" id="reservation-widget">
               <div className="booking-card-header">
                 <div className="booking-rate">
-                  <span className="currency">{villa.currency}</span>
-                  <span className="price">{formatINR(villa.pricePerNight)}</span>
+                  {!isAashray && <span className="currency">{villa.currency}</span>}
+                  <span className="price">{isAashray ? 'XXX' : formatINR(villa.pricePerNight)}</span>
                   <span className="unit">/ night</span>
                 </div>
-                <div className="booking-score">
+                {!isAashray && <div className="booking-score">
                   <Star size={14} fill="currentColor" /> {villa.rating} ({villa.reviewsCount})
-                </div>
+                </div>}
               </div>
 
               {/* DATE SELECTION ACCORDION / PICKER */}
@@ -805,14 +813,14 @@ export default function PropertyDetailPage() {
                         <Utensils size={16} className="meal-icon" />
                         <strong>With Food</strong>
                       </div>
-                      <span className="meal-price-badge">+₹2,500 / guest / night</span>
+                      <span className="meal-price-badge">{isAashray ? 'XXX' : '+₹2,500'} / guest / night</span>
                     </div>
                     <p className="meal-card-desc">
-                      All meals included: organic breakfast spread, royal thali lunch, evening high tea &amp; multi-course dinner prepared fresh by your dedicated in-house private chef.
+                      {isAashray ? 'Meal packages require at least eight guests.' : 'Meals are included with this option.'}
                     </p>
                     <div className="meal-card-radio">
                       <span className={`custom-radio ${mealOption === 'with-food' ? 'checked' : ''}`} />
-                      <span>{mealOption === 'with-food' ? `Selected (+₹${formatINR(mealTotal)})` : 'Select Gourmet Dining Plan'}</span>
+                      <span>{mealOption === 'with-food' ? `Selected (${displayPrice(mealTotal)})` : 'Select Gourmet Dining Plan'}</span>
                     </div>
                   </button>
 
@@ -826,10 +834,10 @@ export default function PropertyDetailPage() {
                         <Coffee size={16} className="meal-icon" />
                         <strong>Without Food (Villa Only)</strong>
                       </div>
-                      <span className="meal-price-badge free">Included (₹0)</span>
+                      <span className="meal-price-badge free">{isAashray ? 'XXX' : 'Included (₹0)'}</span>
                     </div>
                     <p className="meal-card-desc">
-                      Villa accommodation only. Self-catering kitchen access or order bespoke dishes a la carte on arrival.
+                      {isAashray ? 'Villa stay only. The kitchen is available for light preparation.' : 'Villa accommodation only.'}
                     </p>
                     <div className="meal-card-radio">
                       <span className={`custom-radio ${mealOption === 'without-food' ? 'checked' : ''}`} />
@@ -843,48 +851,44 @@ export default function PropertyDetailPage() {
               <div className="prop-price-breakdown">
                 <div className="p-row">
                   <span>
-                    Villa Stay ({villa.currency}{formatINR(villa.pricePerNight)} × {nights} nights)
+                    Villa Stay ({villa.currency}{isAashray ? 'XXX' : formatINR(villa.pricePerNight)} × {nights} nights)
                   </span>
                   <span>
-                    {villa.currency}
-                    {formatINR(staySubtotal)}
+                    {displayPrice(staySubtotal)}
                   </span>
                 </div>
                 {mealOption === 'with-food' ? (
                   <div className="p-row meal-highlight-row">
                     <span>
-                      Royal Gourmet Dining ({totalGuests} guests × {nights}n @ ₹2,500/g/n)
+                      {isAashray ? 'Meal package' : 'Royal Gourmet Dining'} ({totalGuests} guests × {nights} nights)
                     </span>
                     <span className="text-forest">
-                      +{villa.currency}{formatINR(mealTotal)}
+                      {displayPrice(mealTotal)}
                     </span>
                   </div>
                 ) : (
                   <div className="p-row">
                     <span>Dining Plan: Villa Only (No Meals)</span>
-                    <span>₹0</span>
+                    <span>{isAashray ? 'XXX' : '₹0'}</span>
                   </div>
                 )}
                 <div className="p-row">
                   <span>Cleaning &amp; villa sanitization</span>
                   <span>
-                    {villa.currency}
-                    {formatINR(cleaningFee)}
+                    {displayPrice(cleaningFee)}
                   </span>
                 </div>
                 <div className="p-row">
                   <span>Bookstay concierge service (5%)</span>
                   <span>
-                    {villa.currency}
-                    {formatINR(serviceFee)}
+                    {displayPrice(serviceFee)}
                   </span>
                 </div>
                 <div className="p-divider" />
                 <div className="p-row p-total">
                   <strong>Total Amount (INR)</strong>
                   <strong>
-                    {villa.currency}
-                    {formatINR(totalPrice)}
+                    {displayPrice(totalPrice)}
                   </strong>
                 </div>
               </div>
@@ -893,16 +897,15 @@ export default function PropertyDetailPage() {
               <button
                 type="button"
                 className="prop-confirm-reservation-btn"
-                onClick={handleConfirmReservation}
-                disabled={isReserving}
+                disabled
                 id="confirm-reservation-btn"
               >
                 <CalendarCheck size={18} />
-                <span>Confirm Reservation</span>
+                <span>Online booking unavailable</span>
               </button>
 
               <p className="cancellation-badge">
-                <CheckCircle2 size={14} color="#16a34a" /> Free cancellation up to 7 days before arrival
+                <CheckCircle2 size={14} color="#16a34a" /> {isAashray ? 'The 50% advance is non-refundable.' : 'Free cancellation up to 7 days before arrival'}
               </p>
             </div>
           </div>
@@ -1048,21 +1051,94 @@ export default function PropertyDetailPage() {
       <div className="mobile-sticky-bar">
         <div>
           <span className="mob-rate">
-            {villa.currency}
-            {formatINR(villa.pricePerNight)} <span>/ night</span>
+            {displayPrice(villa.pricePerNight)} <span>/ night</span>
           </span>
           <span className="mob-nights">
-            {nights} nights · {villa.currency}{formatINR(totalPrice)} total
+            {nights} nights · {displayPrice(totalPrice)} total
           </span>
         </div>
         <button
           type="button"
           className="mob-reserve-btn"
-          onClick={handleConfirmReservation}
+          disabled
         >
-          Confirm Reservation
+          Online booking unavailable
         </button>
       </div>
     </div>
   );
+}
+
+function AashraySections({ villa }: { villa: Villa }) {
+  const photo = destinationPhotos.Lonavala;
+  const places = [
+    { name: 'Lohagad Fort', detail: 'Hill fort', Icon: Compass },
+    { name: 'Karla & Bhaja Caves', detail: 'Rock-cut caves', Icon: MapPin },
+    { name: 'Pawna Lake', detail: 'Lakeside views', Icon: Waves },
+  ];
+
+  return <div className="aashray-details">
+    <div className="prop-specs-bar">
+      <div className="spec-card"><BedDouble size={20} aria-hidden="true" /><div><strong>{villa.bedrooms} Bedrooms</strong><span>Air-conditioned rooms</span></div></div>
+      <div className="spec-card"><Users size={20} aria-hidden="true" /><div><strong>Up to {villa.maxGuests} Guests</strong><span>Shared living room</span></div></div>
+      <div className="spec-card"><Bath size={20} aria-hidden="true" /><div><strong>{villa.bathrooms} Bathrooms</strong><span>Attached to the bedrooms</span></div></div>
+    </div>
+    <section className="prop-section-box aashray-overview">
+      <h2 className="section-title">About this Luxury Estate</h2>
+      <p className="prop-description-text">{villa.description}</p>
+    </section>
+    <section className="prop-section-box">
+      <h2 className="section-title"><CheckCircle2 aria-hidden="true" /> Amenities</h2>
+      <ul className="amenities-grid aashray-amenities">
+        {villa.amenities.map(item => (
+          <li className="amenity-card" key={item.label}>
+            <span className="amenity-icon-box" aria-hidden="true"><AmenityIcon name={item.icon} /></span>
+            <div>
+              <h3 className="amenity-title">{item.label}</h3>
+              <p className="amenity-desc">{item.description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section className="prop-section-box">
+      <h2 className="section-title"><BedDouble aria-hidden="true" /> Sleeping Arrangement</h2>
+      <p><strong>Four air-conditioned bedrooms</strong>, each with a private attached bathroom. The villa sleeps <strong>10 to 12 guests</strong>. Confirm bed sizes and any extra bedding before booking.</p>
+    </section>
+    <section className="prop-section-box">
+      <h2 className="section-title"><FileText aria-hidden="true" /> Policies</h2>
+      <ul className="aashray-policies">
+        {villa.houseRules.map(rule => {
+          const separator = rule.indexOf(': ');
+          if (separator < 0) return <li key={rule}>{rule}</li>;
+          const title = rule.slice(0, separator);
+          const detail = rule.slice(separator + 2);
+          return <li key={rule}>
+            <strong>{title}</strong>
+            <p>{detail.split(/(1:30 PM|11:00 AM|11:00 PM|50% advance|non-refundable|₹5,000 security deposit|₹500 per night)/g)
+              .map((part, index) => index % 2 === 1 ? <strong key={index}>{part}</strong> : part)}</p>
+          </li>;
+        })}
+      </ul>
+    </section>
+    <section className="prop-section-box aashray-explore">
+      <h2 className="section-title"><Compass aria-hidden="true" /> Explore Lonavala</h2>
+      <div className="aashray-explore-layout">
+        <figure>
+          <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+          <figcaption><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a> · Cropped for display</figcaption>
+        </figure>
+        <ul className="aashray-explore-places">
+          {places.map(({ name, detail, Icon }) => <li key={name}>
+            <span className="aashray-explore-icon"><Icon size={19} aria-hidden="true" /></span>
+            <div><strong>{name}</strong><p>{detail}</p></div>
+          </li>)}
+        </ul>
+      </div>
+    </section>
+    <section className="prop-section-box">
+      <h2 className="section-title"><Star aria-hidden="true" /> Reviews</h2>
+      <p className="aashray-note">No guest reviews yet.</p>
+    </section>
+  </div>;
 }

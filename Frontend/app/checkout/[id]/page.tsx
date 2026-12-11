@@ -47,6 +47,11 @@ interface PendingCheckout {
 }
 
 export default function CheckoutPage() {
+  return <main className="section-pad"><h1>Online booking is unavailable</h1><Link href="/stays">Browse stays</Link></main>;
+}
+
+// Retained for the future payment integration.
+function CheckoutForm() {
   const params = useParams();
   const router = useRouter();
   const villaId = params.id as string;

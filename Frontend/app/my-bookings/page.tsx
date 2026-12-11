@@ -56,7 +56,7 @@ export default function MyBookingsPage() {
         router.replace('/login?redirect=%2Fmy-bookings');
         return;
       }
-      const { data, error } = await supabase.from('guest_bookings').select('booking').order('created_at', { ascending: false });
+      const { data, error } = await supabase.from('guest_bookings').select('booking').or('booking->>demo.is.null,booking->>demo.neq.true').order('created_at', { ascending: false });
       if (!active) return;
       if (error) setLoadError('Could not load your bookings. Please refresh to try again.');
       else setBookings((data ?? []).map(row => syncBookingWithEffectiveVilla(row.booking as Booking)));

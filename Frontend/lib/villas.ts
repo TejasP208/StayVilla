@@ -57,533 +57,63 @@ export function isMaharashtraVilla(villa: Villa): boolean {
 }
 
 // Keep existing IDs stable for property links and saved reservations.
-export const allVillas: Villa[] = [
-  {
-    "id": "the-royal-pichola",
-    "name": "Sahyadri Pool Villa",
-    "location": "Lonavala, Maharashtra",
-    "region": "Lonavala",
-    "country": "India",
-    "latitude": 18.7546,
-    "longitude": 73.4062,
-    "pricePerNight": 65000,
-    "currency": "₹",
-    "rating": "4.98",
-    "reviewsCount": 52,
-    "image": "/villas/sahyadri-pool.jpg",
-    "galleryImages": [
-      "/villas/sahyadri-pool.jpg",
-      "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/261102/pexels-photo-261102.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Sahyadri Escape",
-    "bedrooms": 4,
-    "bathrooms": 4,
-    "maxGuests": 8,
-    "details": "4 bedrooms · 8 guests · Private Pool",
-    "description": "A private pool retreat with open terraces and views of the Sahyadri hills.",
-    "longDescription": "A private pool retreat with open terraces and views of the Sahyadri hills. Located in Lonavala, Maharashtra, Sahyadri Pool Villa offers 4 bedrooms for up to 8 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Lonavala, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 4",
-        "bedType": "2 Twin Beds (convertible)",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "Superhost & Estate Manager",
-      "avatar": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Verified Luxury Host",
-      "responseRate": "100% (within 15 minutes)"
-    },
-    "reviews": []
-  },
-  {
-    "id": "villa-sol-de-goa",
-    "name": "Alibaug Palm Retreat",
-    "location": "Alibaug, Maharashtra",
-    "region": "Alibaug",
-    "country": "India",
-    "latitude": 18.6414,
-    "longitude": 72.8722,
-    "pricePerNight": 42000,
-    "currency": "₹",
-    "rating": "4.96",
-    "reviewsCount": 48,
-    "image": "/villas/alibaug-palm.jpg",
-    "galleryImages": [
-      "/villas/alibaug-palm.jpg",
-      "https://images.pexels.com/photos/1571468/pexels-photo-1571468.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/261101/pexels-photo-261101.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271618/pexels-photo-271618.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Coastal Retreat",
-    "bedrooms": 3,
-    "bathrooms": 3,
-    "maxGuests": 6,
-    "details": "3 bedrooms · 6 guests · Private Pool",
-    "description": "A coastal villa with a private pool, shaded verandas and a garden for relaxed family breaks.",
-    "longDescription": "A coastal villa with a private pool, shaded verandas and a garden for relaxed family breaks. Located in Alibaug, Maharashtra, Alibaug Palm Retreat offers 3 bedrooms for up to 6 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Alibaug, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "Maharashtra Villa Host",
-      "avatar": "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Certified Host",
-      "responseRate": "100% (within 30 minutes)"
-    },
-    "reviews": []
-  },
-  {
-    "id": "kumarakom-waters-edge",
-    "name": "Karjat Riverside Estate",
-    "location": "Karjat, Maharashtra",
-    "region": "Karjat",
-    "country": "India",
-    "latitude": 18.9102,
-    "longitude": 73.3283,
-    "pricePerNight": 38000,
-    "currency": "₹",
-    "rating": "5.0",
-    "reviewsCount": 39,
-    "image": "/villas/karjat-riverside.jpg",
-    "galleryImages": [
-      "/villas/karjat-riverside.jpg",
-      "https://images.pexels.com/photos/1571470/pexels-photo-1571470.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/261108/pexels-photo-261108.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/1457842/pexels-photo-1457842.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271619/pexels-photo-271619.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Sahyadri Escape",
-    "bedrooms": 3,
-    "bathrooms": 3,
-    "maxGuests": 6,
-    "details": "3 bedrooms · 6 guests · Waterfront",
-    "description": "A countryside estate with spacious living areas, landscaped grounds and a private pool.",
-    "longDescription": "A countryside estate with spacious living areas, landscaped grounds and a private pool. Located in Karjat, Maharashtra, Karjat Riverside Estate offers 3 bedrooms for up to 6 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Karjat, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "2 Twin Beds (convertible)",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "Karjat Villa Host",
-      "avatar": "https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Premium Partner",
-      "responseRate": "100% (within 10 minutes)"
-    },
-    "reviews": []
-  },
-  {
-    "id": "the-himalayan-pine-chalet",
-    "name": "Mahabaleshwar Valley Villa",
-    "location": "Mahabaleshwar, Maharashtra",
-    "region": "Mahabaleshwar",
-    "country": "India",
-    "latitude": 17.9307,
-    "longitude": 73.6477,
-    "pricePerNight": 32000,
-    "currency": "₹",
-    "rating": "4.95",
-    "reviewsCount": 41,
-    "image": "/villas/mahabaleshwar-valley.jpg",
-    "galleryImages": [
-      "/villas/mahabaleshwar-valley.jpg",
-      "https://images.pexels.com/photos/1571459/pexels-photo-1571459.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271643/pexels-photo-271643.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Sahyadri Escape",
-    "bedrooms": 4,
-    "bathrooms": 4,
-    "maxGuests": 8,
-    "details": "4 bedrooms · 8 guests · Mountain Views",
-    "description": "A hill retreat with valley views, comfortable bedrooms and outdoor spaces for quiet evenings.",
-    "longDescription": "A hill retreat with valley views, comfortable bedrooms and outdoor spaces for quiet evenings. Located in Mahabaleshwar, Maharashtra, Mahabaleshwar Valley Villa offers 4 bedrooms for up to 8 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Mahabaleshwar, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 4",
-        "bedType": "2 Twin Beds",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "Mahabaleshwar Villa Host",
-      "avatar": "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Mountain Specialist",
-      "responseRate": "100% (within 20 minutes)"
-    },
-    "reviews": []
-  },
-  {
-    "id": "coorg-mistwood-estate",
-    "name": "Lonavala Garden Estate",
-    "location": "Lonavala, Maharashtra",
-    "region": "Lonavala",
-    "country": "India",
-    "latitude": 18.7546,
-    "longitude": 73.4062,
-    "pricePerNight": 28000,
-    "currency": "₹",
-    "rating": "4.97",
-    "reviewsCount": 36,
-    "image": "/villas/lonavala-garden.jpg",
-    "galleryImages": [
-      "/villas/lonavala-garden.jpg",
-      "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/261101/pexels-photo-261101.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1200",
-      "https://images.pexels.com/photos/271618/pexels-photo-271618.jpeg?auto=compress&cs=tinysrgb&w=1200"
-    ],
-    "tag": "Sahyadri Escape",
-    "bedrooms": 4,
-    "bathrooms": 4,
-    "maxGuests": 8,
-    "details": "4 bedrooms · 8 guests · 50-Acre Estate",
-    "description": "A spacious garden estate with a private pool and room for family gatherings in the hills.",
-    "longDescription": "A spacious garden estate with a private pool and room for family gatherings in the hills. Located in Lonavala, Maharashtra, Lonavala Garden Estate offers 4 bedrooms for up to 8 guests. Gather in the shared living spaces, enjoy a leisurely breakfast and spend time together by the pool or in the garden.",
-    "highlights": [
-      "Lonavala, Maharashtra",
-      "Private swimming pool",
-      "Spacious indoor and outdoor living areas",
-      "Dedicated concierge assistance",
-      "Ideal for family and group getaways"
-    ],
-    "amenities": [
-      {
-        "icon": "Waves",
-        "label": "Private Pool",
-        "description": "A private swimming pool for your group"
-      },
-      {
-        "icon": "Wifi",
-        "label": "Wi-Fi",
-        "description": "Internet access throughout the villa"
-      },
-      {
-        "icon": "Car",
-        "label": "Parking",
-        "description": "On-site parking for guests"
-      },
-      {
-        "icon": "Utensils",
-        "label": "Dining Area",
-        "description": "Shared dining space for family meals"
-      },
-      {
-        "icon": "Coffee",
-        "label": "Outdoor Seating",
-        "description": "Relax in the garden or on the terrace"
-      },
-      {
-        "icon": "ShieldCheck",
-        "label": "Concierge Assistance",
-        "description": "Support with your stay and local arrangements"
-      }
-    ],
-    "rooms": [
-      {
-        "name": "Master Suite",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Spacious bedroom with a private bathroom"
-      },
-      {
-        "name": "Guest Bedroom 2",
-        "bedType": "1 King Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 3",
-        "bedType": "1 Queen Bed",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      },
-      {
-        "name": "Guest Bedroom 4",
-        "bedType": "2 Twin Beds (convertible)",
-        "enSuite": true,
-        "features": "Comfortable bedroom with garden or hillside surroundings"
-      }
-    ],
-    "houseRules": [
-      "Check-in: 2:00 PM onwards · Check-out: 11:00 AM",
-      "Quiet hours after 10:00 PM",
-      "Smoking permitted only in designated outdoor areas",
-      "Contact the concierge before bringing pets"
-    ],
-    "host": {
-      "name": "Bookstay",
-      "role": "3rd-Generation Planters & Hosts",
-      "avatar": "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=200",
-      "badge": "Bookstay Superhost",
-      "responseRate": "100% (within 15 minutes)"
-    },
-    "reviews": []
-  }
-];
+export const allVillas: Villa[] = [{
+  id: 'aashray-villa',
+  name: 'Aashray Villa',
+  location: 'Lonavala, Maharashtra',
+  region: 'Lonavala',
+  country: 'India',
+  latitude: Number.NaN,
+  longitude: Number.NaN,
+  pricePerNight: 0,
+  currency: '₹',
+  rating: '0',
+  reviewsCount: 0,
+  image: '/villas/aashray/exterior.webp',
+  galleryImages: ['exterior', 'pool', 'living-room', 'bedroom-1', 'bedroom-2', 'bedroom-3', 'bathroom', 'kitchen', 'terrace']
+    .map(photo => '/villas/aashray/' + photo + '.webp'),
+  tag: 'Private pool villa',
+  bedrooms: 4,
+  bathrooms: 4,
+  maxGuests: 12,
+  details: '4 bedrooms · 4 bathrooms · up to 12 guests',
+  description: 'Aashray Villa is a private four-bedroom stay in Lonavala for groups of 10 to 12 guests. Spend the day by the pool, then gather on the terrace or in the shared living room.',
+  amenities: [
+    { icon: 'Waves', label: 'Private swimming pool', description: '18 × 34 ft and 5 ft deep' },
+    { icon: 'Wind', label: 'Air conditioning', description: 'All four bedrooms' },
+    { icon: 'Tv', label: 'Smart TVs', description: 'In all four bedrooms and the living room' },
+    { icon: 'Wifi', label: 'Wi-Fi and portable music system', description: 'Free Wi-Fi' },
+    { icon: 'Compass', label: 'Games', description: 'Carrom, chess, badminton, cricket, darts, Uno and cards' },
+    { icon: 'Coffee', label: 'Hot water', description: 'Geysers in all four bathrooms' },
+    { icon: 'Utensils', label: 'Basic kitchen and BBQ grill', description: 'Kitchen for light food preparation' },
+    { icon: 'Car', label: 'Parking', description: 'Space for two to three cars' },
+    { icon: 'ShieldCheck', label: 'Caretaker and CCTV', description: 'Caretaker available on site' },
+  ],
+  rooms: [],
+  highlights: [],
+  houseRules: [
+    'Arrival and departure: Check-in is at 1:30 PM. Check-out is at 11:00 AM.',
+    'Booking and cancellation: A 50% advance is required to hold dates and is non-refundable. Relocation is unavailable after confirmation.',
+    'Balance, deposit and ID: Pay the remaining balance and a ₹5,000 security deposit at check-in. All guests must show a government-issued ID. PAN cards are not accepted.',
+    'Meals and kitchen use: The meal package requires at least eight guests. The kitchen is for light preparation only. Utensil washing costs ₹500 per night if guests do not wash them.',
+    'Pool access and safety: Pool hours are 1:30 PM to 11:00 PM. The pool is closed to guests on their check-out day. There is no lifeguard. Adults must supervise children, and food and drinks are prohibited at the pool.',
+    'Minors and quiet hours: Guests under 18 must be accompanied by family. Outdoor music must stop by 11:00 PM and indoor music must be kept low.',
+    'Power backup and monsoon: Inverter backup is limited to lights and ceiling fans for up to two hours, depending on usage. Tell the caretaker if frogs or insects enter the pool area during monsoon.',
+    'Property rules: Keep rooms locked when away. Hazardous or illegal items and illegal activities are prohibited. Commercial filming requires permission and furniture must stay in place.',
+    'Guest responsibility and support: Guests are responsible for damage or loss they cause. The caretaker handles arrival, and the manager handles issues during the stay.',
+  ],
+  host: { name: '', role: '', avatar: '', badge: '', responseRate: '' },
+  reviews: [],
+}];
+
+const retiredVillaIds = new Set(['the-royal-pichola', 'villa-sol-de-goa', 'kumarakom-waters-edge', 'the-himalayan-pine-chalet', 'coorg-mistwood-estate', 'haveli-amer-heritage']);
+
+export function isRetiredVilla(id: string): boolean {
+  return retiredVillaIds.has(id);
+}
 
 export function getVillaById(id: string): Villa | undefined {
+  if (isRetiredVilla(id)) return undefined;
   if (typeof window !== 'undefined') {
     try {
       const custom = localStorage.getItem('bookstay-custom-villas');

@@ -216,8 +216,10 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
         for (const villa of staysByPrice) {
           const item = document.createElement('li');
           const link = document.createElement('a');
-          link.href = '/property/' + encodeURIComponent(villa.id) + '?' + propertyQuery;
-          link.textContent = villa.name;
+          link.href = propertyQuery
+            ? '/property/' + encodeURIComponent(villa.id) + '?' + propertyQuery
+            : '/property/' + encodeURIComponent(villa.id);
+          link.textContent = propertyQuery ? villa.name : 'Choose dates for ' + villa.name;
           const rate = document.createElement('span');
           rate.textContent = villa.currency + formatINR(villa.pricePerNight) + ' / night';
           item.append(link, rate);

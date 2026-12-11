@@ -212,38 +212,23 @@ export default function AdminDashboardPage() {
       location: '',
       region: '',
       country: 'India',
-      pricePerNight: 25000,
+      pricePerNight: 0,
       currency: '₹',
-      rating: '4.95',
-      reviewsCount: 12,
-      image: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1200',
-      tag: 'Luxury Estate',
-      bedrooms: 3,
-      bathrooms: 3,
-      maxGuests: 6,
-      details: '3 bedrooms · 6 guests · Private Pool',
-      description: 'An exceptional private sanctuary crafted with bespoke luxury, offering panoramic views and dedicated concierge service.',
-      highlights: ['Private Infinity Pool', 'Dedicated Chef & Butler Service', 'Panoramic Mountain/Sea Views'],
-      galleryImages: [
-        'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1200',
-        'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200',
-      ],
-      amenities: [
-        { icon: 'Waves', label: 'Private Pool', description: 'Exclusive swimming pool' },
-        { icon: 'Wifi', label: 'High-Speed Wi-Fi', description: 'Fiber internet connection' },
-        { icon: 'Utensils', label: 'Private Chef', description: 'Custom dining experience' },
-      ],
-      rooms: [
-        { name: 'Master Suite', bedType: '1 King Bed', enSuite: true, features: 'Scenic view, private bath' },
-      ],
-      houseRules: ['Check-in after 2:00 PM', 'Check-out by 11:00 AM', 'No smoking inside'],
-      host: {
-        name: 'Bookstay Concierge',
-        role: 'Estate Host',
-        avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=200',
-        badge: 'Bookstay Superhost',
-        responseRate: '100% (within 15 minutes)',
-      },
+      rating: '0',
+      reviewsCount: 0,
+      image: '',
+      tag: '',
+      bedrooms: 0,
+      bathrooms: 0,
+      maxGuests: 0,
+      details: '',
+      description: '',
+      highlights: [],
+      galleryImages: [],
+      amenities: [],
+      rooms: [],
+      houseRules: [],
+      host: { name: '', role: '', avatar: '', badge: '', responseRate: '' },
       reviews: [],
     });
     setIsVillaModalOpen(true);
@@ -280,8 +265,8 @@ export default function AdminDashboardPage() {
         ...villaFormData,
         id: villaFormData.id || `villa-${Date.now()}`,
         currency: '₹',
-        rating: villaFormData.rating || '4.95',
-        reviewsCount: villaFormData.reviewsCount || 8,
+        rating: villaFormData.rating || '0',
+        reviewsCount: villaFormData.reviewsCount || 0,
         details: `${villaFormData.bedrooms || 3} bedrooms · ${villaFormData.maxGuests || 6} guests · Luxury Villa`,
       } as Villa;
       updatedList = [newVilla, ...villas];
@@ -934,7 +919,7 @@ export default function AdminDashboardPage() {
                       }}
                     >
                       <Star size={12} fill="#c8a46a" color="#c8a46a" />
-                      {villa.rating || '4.95'}
+                      {villa.reviewsCount > 0 ? villa.rating : 'Unrated'}
                     </span>
                   </div>
 

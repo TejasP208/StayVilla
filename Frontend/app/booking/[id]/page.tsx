@@ -89,7 +89,7 @@ export default function BookingDetailPage() {
       setLoading(true);
       void supabase.from('guest_bookings').select('booking').eq('id', bookingId).maybeSingle().then(({ data }) => {
         if (!active) return;
-        if (data) {
+        if (data && data.booking.demo !== true) {
           const syncedBooking = syncBookingWithEffectiveVilla(data.booking as Booking);
           setBooking(syncedBooking);
           setVilla(getEffectiveVillaById(syncedBooking.villaId) ?? null);
@@ -99,51 +99,9 @@ export default function BookingDetailPage() {
       return () => { active = false; };
     }
 
-    const loadBookingData = () => {
-      try {
-        const storedData = localStorage.getItem(`bookstay-booking-${bookingId}`);
-        if (storedData) {
-          const parsed = JSON.parse(storedData);
-          if (parsed.booking) {
-            const syncedBooking = syncBookingWithEffectiveVilla(parsed.booking);
-            setBooking(syncedBooking);
-
-            const matchedVilla = getEffectiveVillaById(syncedBooking.villaId) || getVillaById(syncedBooking.villaId);
-            if (matchedVilla) {
-              setVilla({
-                id: matchedVilla.id,
-                name: matchedVilla.name,
-                description: matchedVilla.description,
-                bedrooms: matchedVilla.bedrooms,
-                bathrooms: matchedVilla.bathrooms,
-                maxGuests: matchedVilla.maxGuests,
-                rating: matchedVilla.rating,
-                reviewsCount: matchedVilla.reviewsCount,
-                pricePerNight: matchedVilla.pricePerNight,
-                currency: matchedVilla.currency,
-                image: matchedVilla.image,
-              });
-            } else if (parsed.villa) {
-              setVilla(parsed.villa);
-            }
-          }
-        }
-      } catch {
-        // failed to parse
-      }
-      setLoading(false);
-    };
-
-    loadBookingData();
-    window.addEventListener('bookstay-villas-updated', loadBookingData);
-    window.addEventListener('bookstay-bookings-updated', loadBookingData);
-    window.addEventListener('storage', loadBookingData);
-
-    return () => {
-      window.removeEventListener('bookstay-villas-updated', loadBookingData);
-      window.removeEventListener('bookstay-bookings-updated', loadBookingData);
-      window.removeEventListener('storage', loadBookingData);
-    };
+    setBooking(null);
+    setVilla(null);
+    setLoading(false);
   }, [bookingId]);
 
   const advance = booking?.paymentPlan === 'advance' &&

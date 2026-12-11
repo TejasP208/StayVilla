@@ -111,65 +111,7 @@ const destinationsData: Destination[] = initialDestinations;
 
 
 
-const initialBookings: Booking[] = [
-  {
-    id: 'b-1',
-    reference: 'SV-849201',
-    villaId: 'the-royal-pichola',
-    villaName: 'Sahyadri Pool Villa',
-    villaLocation: 'Lonavala, Maharashtra',
-    villaImage: '/villas/sahyadri-pool.jpg',
-    checkIn: '18 Jun 2025',
-    checkOut: '25 Jun 2025',
-    nights: 7,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 479250,
-    currency: '₹',
-    status: 'Confirmed',
-    createdAt: '12 May 2025',
-  },
-  {
-    id: 'b-2',
-    reference: 'SV-719382',
-    villaId: 'villa-sol-de-goa',
-    villaName: 'Alibaug Palm Retreat',
-    villaLocation: 'Alibaug, Maharashtra',
-    villaImage: '/villas/alibaug-palm.jpg',
-    checkIn: '10 Oct 2025',
-    checkOut: '18 Oct 2025',
-    nights: 8,
-    guests: 4,
-    adults: 3,
-    children: 1,
-    rooms: 2,
-    totalPrice: 356300,
-    currency: '₹',
-    status: 'Confirmed',
-    createdAt: '02 Aug 2025',
-  },
-  {
-    id: 'b-3',
-    reference: 'SV-392019',
-    villaId: 'kumarakom-waters-edge',
-    villaName: 'Karjat Riverside Estate',
-    villaLocation: 'Karjat, Maharashtra',
-    villaImage: '/villas/karjat-riverside.jpg',
-    checkIn: '12 Jan 2024',
-    checkOut: '19 Jan 2024',
-    nights: 7,
-    guests: 2,
-    adults: 2,
-    children: 0,
-    rooms: 1,
-    totalPrice: 282800,
-    currency: '₹',
-    status: 'Completed',
-    createdAt: '14 Nov 2023',
-  },
-];
+
 
 
 
@@ -214,7 +156,7 @@ export default function Home() {
   const [profileSavedToast, setProfileSavedToast] = useState(false);
 
   // Bookings List State
-  const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+  const [bookings, setBookings] = useState<Booking[]>([]);
 
   // Search input & geolocation state
   const [locationQuery, setLocationQuery] = useState('');
@@ -286,16 +228,6 @@ export default function Home() {
       setVillasData(effVillas);
       setActiveDestinations(buildMaharashtraDestinations(effVillas));
 
-      // Sync bookings with effective villas
-      try {
-        const stored = localStorage.getItem('bookstay-bookings');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setBookings(parsed.map((b) => syncBookingWithEffectiveVilla(b)));
-          }
-        }
-      } catch {}
     };
     loadDynamicData();
 

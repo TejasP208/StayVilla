@@ -4745,8 +4745,7 @@ h2 em {
    ========================================================= */
 
 .prop-right-column {
-  position: sticky;
-  top: 96px;
+  align-self: start;
 }
 
 .prop-booking-card {
@@ -7256,3 +7255,44 @@ html[data-motion='off'] .scroll-progress { display: none; }
 
 .results-search-form input[type="date"]:enabled { cursor: pointer; }
 .results-search-form input[type="date"]:focus { border-color: var(--forest); outline: 2px solid var(--forest); outline-offset: 1px; }
+
+.aashray-details { display: grid; gap: 20px; width: 100%; max-width: 1060px; margin: 32px auto; }
+.aashray-details .prop-section-box { margin: 0; padding: clamp(20px, 4vw, 36px); }
+.aashray-details .prop-section-box:not(.aashray-overview) .section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.aashray-details .section-title svg { width: 22px; height: 22px; flex: none; color: var(--forest); }
+.aashray-details p { line-height: 1.65; }
+.aashray-note { color: #4d6259; }
+.aashray-policies { padding-left: 20px; list-style: disc; }
+.aashray-policies li { padding: 10px 0; line-height: 1.6; }
+.aashray-policies li + li { border-top: 1px solid var(--line); }
+.aashray-policies li::marker { color: var(--forest); }
+
+.aashray-details .prop-section-box:not(.aashray-overview) .section-title { font-size: clamp(23px, 3vw, 30px); font-weight: 700; }
+.aashray-details strong { color: var(--forest-dark); font-weight: 700; }
+.aashray-policies li > strong { display: block; margin-bottom: 3px; }
+.aashray-policies li p { margin: 0; color: #46564e; }
+
+.aashray-explore-layout { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); align-items: start; gap: 20px; }
+.aashray-explore figure { margin: 0; min-width: 0; }
+.aashray-explore figure img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.aashray-explore figcaption { margin-top: 6px; color: #4d6259; font-size: 11px; line-height: 1.5; }
+.aashray-explore figcaption a { text-decoration: underline; }
+.aashray-explore-places { margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--line); }
+.aashray-explore-places li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.aashray-explore-places li + li { border-top: 1px solid var(--line); }
+.aashray-explore-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 8px; color: var(--forest); background: #eef2eb; }
+.aashray-explore .aashray-explore-places p { margin: 2px 0 0; color: #4d6259; font-size: 13px; }
+@media (max-width: 600px) { .aashray-explore-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+
+.stay-dates-dialog { width: calc(100% - 32px); max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; background: white; border-radius: 14px; }
+.stay-dates-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stay-dates-form label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+.stay-dates-form input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 16px; }
+.stay-dates-form button, .stay-dates-form p { grid-column: 1 / -1; }
+.stay-title-button { text-align: left; }
+
+.aashray-details .aashray-amenities { margin: 0; padding: 0; list-style: none; }
+.aashray-amenities .amenity-title { font-family: inherit; }
+.aashray-details .aashray-amenities .amenity-desc { margin: 0; line-height: 1.5; }
+
+.stay-dates-heading:focus { outline: none; }
