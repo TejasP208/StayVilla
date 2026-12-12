@@ -53,8 +53,7 @@ import {
   addMonths,
   subMonths,
 } from 'date-fns';
-import { StayDatesDialog } from '@/components/StayDatesDialog';
-import { readVillaSearch, searchValidation } from '@/lib/villa-search';
+import { readVillaSearch, searchValidation, type VillaSearch } from '@/lib/villa-search';
 import { getVillaById, formatINR, soulstoneVillaId, Villa } from '@/lib/villas';
 import { getSoulstoneStartingNightlyRate, priceSoulstoneStay, soulstoneRates } from '@/lib/soulstone-pricing';
 import { getEffectiveVillaById } from '@/lib/admin-store';
@@ -127,39 +126,23 @@ export default function PropertyDetailPage() {
     </main>
   );
 
-  if (searchValidation(query)) {
-    return <main className="section-pad">
-      <h1>Choose your stay dates</h1>
-      <p>Select check-in and check-out dates to view {villa.name}.</p>
-      <StayDatesDialog villaId={villa.id} villaName={villa.name} initial={{ ...query, location: villa.region }} defaultOpen>
-        <button type="button" className="outline-link">Choose dates</button>
-      </StayDatesDialog>
-    </main>;
-  }
-  return <PropertyDetails key={villa.id + query.checkIn + query.checkOut} villa={villa} />;
+  return <PropertyDetails key={villa.id + query.checkIn + query.checkOut} villa={villa} search={query} />;
 }
 
-function PropertyDetails({ villa }: { villa: Villa }) {
+function PropertyDetails({ villa, search }: { villa: Villa; search: VillaSearch }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const isAashray = villa.id === 'aashray-villa';
   const displayPrice = (amount: number) => isAashray ? 'XXX' : villa.currency + formatINR(amount);
   const isSoulstone = villa.id === soulstoneVillaId;
-  const sleepingRooms = villa.rooms?.length ? villa.rooms : isSoulstone
-    ? Array.from({ length: villa.bedrooms }, (_, index) => ({
-        name: `Bedroom ${index + 1}`, bedType: '', features: 'Air-conditioned bedroom', enSuite: false,
-      }))
-    : [];
-  const caretakerSupport = isSoulstone && villa.amenities.find((amenity) => amenity.label === '2 dedicated caretakers');
+  const sleepingRooms = villa.rooms ?? [];
   const nightlyRate = villa.pricePerNight;
   const displayRate = isSoulstone && nightlyRate !== null ? getSoulstoneStartingNightlyRate(nightlyRate) : nightlyRate;
   const localGuide = maharashtraGuides.find((guide) => guide.name === villa.region);
   const destinationPhoto = localGuide && destinationPhotos[localGuide.name];
   const today = useMemo(() => startOfToday(), []);
-  const search = readVillaSearch(searchParams);
-
-  const [checkIn, setCheckIn] = useState<Date | null>(() => parseISO(searchParams.get('checkIn') ?? ''));
-  const [checkOut, setCheckOut] = useState<Date | null>(() => parseISO(searchParams.get('checkOut') ?? ''));
+  const hasValidDates = !searchValidation(search);
+  const [checkIn, setCheckIn] = useState<Date | null>(() => hasValidDates ? parseISO(search.checkIn) : null);
+  const [checkOut, setCheckOut] = useState<Date | null>(() => hasValidDates ? parseISO(search.checkOut) : null);
 
   // Guests & Rooms state
   const [adults, setAdults] = useState(search.adults);
@@ -459,7 +442,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
 
         {/* MAIN TWO-COLUMN CONTENT & BOOKING SECTION */}
         <div className="prop-content-layout">
-          {isAashray ? <AashraySections villa={villa} /> : (
+          {isAashray || isSoulstone ? <VillaDetailSections villa={villa} /> : (
 
           <div className="prop-left-column">
             {/* Specs Quick Strip */}
@@ -468,7 +451,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                 <BedDouble size={20} />
                 <div>
                   <strong>{villa.bedrooms} Bedrooms</strong>
-                  <span>{isSoulstone ? 'Air-conditioned' : 'Private En-Suites'}</span>
+                  <span>Private En-Suites</span>
                 </div>
               </div>
               <div className="spec-card">
@@ -482,7 +465,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                 <Bath size={20} />
                 <div>
                   <strong>{villa.bathrooms} Bathrooms</strong>
-                  <span>{isSoulstone ? 'With geysers' : 'Luxury Marble & Soaking Tubs'}</span>
+                  <span>Luxury Marble &amp; Soaking Tubs</span>
                 </div>
               </div>
             </div>
@@ -576,17 +559,6 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               </div>
             </div>}
 
-            {!villa.host && caretakerSupport && <section className="prop-section-box host-box">
-              <div className="host-header">
-                <Users size={28} aria-hidden="true" />
-                <div>
-                  <h2 className="host-name">Your host</h2>
-                  <span className="host-role">{caretakerSupport.label}</span>
-                </div>
-              </div>
-              <p className="host-note">{caretakerSupport.description}</p>
-            </section>}
-
             {/* Guest Reviews */}
             {villa.reviews && villa.reviews.length > 0 && (
               <div className="prop-section-box">
@@ -630,10 +602,10 @@ function PropertyDetails({ villa }: { villa: Villa }) {
                     <span>{rule}</span>
                   </div>
                 ))}
-                {!isSoulstone && <div className="rule-item">
+                <div className="rule-item">
                   <ShieldCheck size={16} className="rule-icon" />
                   <span>Free cancellation up to 7 days before arrival date.</span>
-                </div>}
+                </div>
               </div>
             </div>
 
@@ -923,7 +895,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
               </div>}
 
               {/* TRANSPARENT PRICE BREAKDOWN */}
-              {(!isSoulstone || soulstoneQuote) && <div className="prop-price-breakdown" aria-live="polite">
+              {!dateError && (!isSoulstone || soulstoneQuote) && <div className="prop-price-breakdown" aria-live="polite">
                 <div className="p-row">
                   <span>
                     {isSoulstone ? `Villa stay (${nights} ${nights === 1 ? 'night' : 'nights'})` : `Villa Stay (${villa.currency}${(isAashray ? 'XXX' : formatINR(displayRate))} × ${nights} nights)`}
@@ -1138,7 +1110,7 @@ function PropertyDetails({ villa }: { villa: Villa }) {
             {displayPrice(soulstoneQuote ? totalPrice : displayRate)} <span>{soulstoneQuote ? 'total' : '/ night'}</span>
           </span>
           <span className="mob-nights">
-            {needsDates ? 'Choose dates for the total' : <>{nights} {nights === 1 ? 'night' : 'nights'}{!isSoulstone && ` · ${displayPrice(totalPrice)} total`}</>}
+            {dateError ? 'Choose dates for the total' : <>{nights} {nights === 1 ? 'night' : 'nights'}{!isSoulstone && ` · ${displayPrice(totalPrice)} total`}</>}
           </span>
         </div>
         <button
@@ -1153,9 +1125,12 @@ function PropertyDetails({ villa }: { villa: Villa }) {
   );
 }
 
-function AashraySections({ villa }: { villa: Villa }) {
-  const photo = destinationPhotos.Lonavala;
-  const places = [
+function VillaDetailSections({ villa }: { villa: Villa }) {
+  const isSoulstone = villa.id === soulstoneVillaId;
+  const destination = isSoulstone ? 'Karjat' : 'Lonavala';
+  const photo = destinationPhotos[destination];
+  const karjatGuide = maharashtraGuides.find(guide => guide.name === 'Karjat');
+  const places = isSoulstone ? (karjatGuide?.places ?? []).map(name => ({ name, detail: '', Icon: MapPin })) : [
     { name: 'Lohagad Fort', detail: 'Hill fort', Icon: Compass },
     { name: 'Karla & Bhaja Caves', detail: 'Rock-cut caves', Icon: MapPin },
     { name: 'Pawna Lake', detail: 'Lakeside views', Icon: Waves },
@@ -1164,12 +1139,12 @@ function AashraySections({ villa }: { villa: Villa }) {
   return <div className="aashray-details">
     <div className="prop-specs-bar">
       <div className="spec-card"><BedDouble size={20} aria-hidden="true" /><div><strong>{villa.bedrooms} Bedrooms</strong><span>Air-conditioned rooms</span></div></div>
-      <div className="spec-card"><Users size={20} aria-hidden="true" /><div><strong>Up to {villa.maxGuests} Guests</strong><span>Shared living room</span></div></div>
-      <div className="spec-card"><Bath size={20} aria-hidden="true" /><div><strong>{villa.bathrooms} Bathrooms</strong><span>Attached to the bedrooms</span></div></div>
+      <div className="spec-card"><Users size={20} aria-hidden="true" /><div><strong>{villa.maxGuests === null ? 'Group stays' : `Up to ${villa.maxGuests} Guests`}</strong><span>Shared living room</span></div></div>
+      <div className="spec-card"><Bath size={20} aria-hidden="true" /><div><strong>{villa.bathrooms} Bathrooms</strong><span>{isSoulstone ? 'With geysers' : 'Attached to the bedrooms'}</span></div></div>
     </div>
     <section className="prop-section-box aashray-overview">
       <h2 className="section-title">About this Luxury Estate</h2>
-      <p className="prop-description-text">{villa.description}</p>
+      <p className="prop-description-text">{isSoulstone ? villa.longDescription || villa.description : villa.description}</p>
     </section>
     <section className="prop-section-box">
       <h2 className="section-title"><CheckCircle2 aria-hidden="true" /> Amenities</h2>
@@ -1187,7 +1162,10 @@ function AashraySections({ villa }: { villa: Villa }) {
     </section>
     <section className="prop-section-box">
       <h2 className="section-title"><BedDouble aria-hidden="true" /> Sleeping Arrangement</h2>
-      <p><strong>Four air-conditioned bedrooms</strong>, each with a private attached bathroom. The villa sleeps <strong>10 to 12 guests</strong>. Confirm bed sizes and any extra bedding before booking.</p>
+      {isSoulstone ? <>
+        <p><strong>{villa.bedrooms} air-conditioned bedrooms</strong>{villa.maxGuests !== null && <> for up to <strong>{villa.maxGuests} guests</strong></>}.</p>
+        {villa.rooms?.map(room => <p key={room.name}><strong>{room.name}</strong> · {[room.bedType, room.features, room.enSuite && 'En-suite bathroom'].filter(Boolean).join(' · ')}</p>)}
+      </> : <p><strong>Four air-conditioned bedrooms</strong>, each with a private attached bathroom. The villa sleeps <strong>10 to 12 guests</strong>. Confirm bed sizes and any extra bedding before booking.</p>}
     </section>
     <section className="prop-section-box">
       <h2 className="section-title"><FileText aria-hidden="true" /> Policies</h2>
@@ -1206,7 +1184,8 @@ function AashraySections({ villa }: { villa: Villa }) {
       </ul>
     </section>
     <section className="prop-section-box aashray-explore">
-      <h2 className="section-title"><Compass aria-hidden="true" /> Explore Lonavala</h2>
+      <h2 className="section-title"><Compass aria-hidden="true" /> Explore {destination}</h2>
+      {isSoulstone && <p className="prop-description-text">{karjatGuide?.description}</p>}
       <div className="aashray-explore-layout">
         <figure>
           <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
@@ -1215,14 +1194,17 @@ function AashraySections({ villa }: { villa: Villa }) {
         <ul className="aashray-explore-places">
           {places.map(({ name, detail, Icon }) => <li key={name}>
             <span className="aashray-explore-icon"><Icon size={19} aria-hidden="true" /></span>
-            <div><strong>{name}</strong><p>{detail}</p></div>
+            <div><strong>{name}</strong>{detail && <p>{detail}</p>}</div>
           </li>)}
         </ul>
       </div>
     </section>
     <section className="prop-section-box">
       <h2 className="section-title"><Star aria-hidden="true" /> Reviews</h2>
-      <p className="aashray-note">No guest reviews yet.</p>
+      {isSoulstone && villa.reviews?.length ? villa.reviews.map(review => <div className="review-card" key={review.id}>
+        <strong>{review.author}</strong> · {review.rating}/5
+        <p className="rev-comment">{review.comment}</p>
+      </div>) : <p className="aashray-note">No guest reviews yet.</p>}
     </section>
   </div>;
 }

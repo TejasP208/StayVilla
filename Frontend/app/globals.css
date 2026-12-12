@@ -7051,22 +7051,11 @@ html[data-motion='off'] .scroll-progress { display: none; }
 .results-toolbar p { font-size: 14px; }
 .results-toolbar label { display: flex; align-items: center; gap: 10px; font-size: 12px; white-space: nowrap; }
 .results-toolbar select { width: auto; }
-.results-image { display: block; }
+.results-image { display: block; width: 100%; }
 .results-grid .villa-info h2 { font-size: 23px; line-height: 1.2; }
 .results-grid .villa-meta { gap: 12px; flex-wrap: wrap; }
 .results-grid .reserve-card-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
 .results-subtotal { display: block; font-size: 11px; color: #52665d; margin-top: 6px; line-height: 1.6; }
-.results-grid-single { grid-template-columns: minmax(0, 1fr); }
-.results-grid-single .results-villa-description { display: block; font-size: 15px; line-height: 1.55; margin-top: 14px; }
-@media (min-width: 769px) {
-  .results-grid-single .villa-card { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto auto; }
-  .results-grid-single .results-image { grid-row: 1 / -1; height: 100%; min-height: 330px; }
-  .results-grid-single .results-image img { position: absolute; inset: 0; object-position: center 65%; }
-  .results-grid-single .villa-info { align-items: end; padding: 28px 28px 12px; }
-  .results-grid-single .villa-info h2 { font-size: clamp(25px, 3vw, 42px); }
-  .results-grid-single :is(.villa-features, .villa-meta) { padding-inline: 28px; }
-}
-
 :is(.mosaic-item, .villa-image-wrap) img[src$="/soulstone/vaulted-bedroom.webp"] {
   object-position: center 65%;
 }
@@ -7310,15 +7299,6 @@ html[data-motion='off'] .scroll-progress { display: none; }
 .aashray-explore .aashray-explore-places p { margin: 2px 0 0; color: #4d6259; font-size: 13px; }
 @media (max-width: 600px) { .aashray-explore-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 
-.stay-dates-dialog { width: calc(100% - 32px); max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; background: white; border-radius: 14px; }
-.stay-dates-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.stay-dates-form label { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
-.stay-dates-form input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 16px; }
-.stay-dates-form button, .stay-dates-form p { grid-column: 1 / -1; }
-.stay-title-button { text-align: left; }
-
 .aashray-details .aashray-amenities { margin: 0; padding: 0; list-style: none; }
 .aashray-amenities .amenity-title { font-family: inherit; }
 .aashray-details .aashray-amenities .amenity-desc { margin: 0; line-height: 1.5; }
-
-.stay-dates-heading:focus { outline: none; }

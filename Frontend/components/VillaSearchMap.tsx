@@ -29,8 +29,9 @@ function hasMapLocation(villa: Villa) {
 }
 
 function getMapRate(villa: Villa) {
-  if (villa.pricePerNight === null || villa.id !== soulstoneVillaId) return villa.pricePerNight;
-  return getSoulstoneStartingNightlyRate(villa.pricePerNight);
+  const rate = villa.pricePerNight;
+  if (rate === null || rate <= 0 || !Number.isFinite(rate)) return null;
+  return villa.id === soulstoneVillaId ? getSoulstoneStartingNightlyRate(rate) : rate;
 }
 
 interface VillaSearchMapProps {
@@ -291,7 +292,7 @@ export default function VillaSearchMap({ initialVillas, villas, propertyQuery, o
           link.href = propertyQuery
             ? '/property/' + encodeURIComponent(villa.id) + '?' + propertyQuery
             : '/property/' + encodeURIComponent(villa.id);
-          link.textContent = propertyQuery ? villa.name : 'Choose dates for ' + villa.name;
+          link.textContent = villa.name;
           const rate = document.createElement('span');
           rate.textContent = nightlyRate === null ? 'Rates coming soon'
             : (villa.id === soulstoneVillaId ? 'From ' : '') + villa.currency + formatINR(nightlyRate) + ' / night';
