@@ -1320,7 +1320,7 @@ export default function Home() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Bookstay. Maharashtra getaways. All rights reserved.</span>
-          <span>Privacy · Terms · Cookies · <Link href="/photo-credits">Photo credits</Link></span>
+          <span><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link> · <Link href="/photo-credits">Photo credits</Link></span>
           <span className="payment-icons">UPI · RuPay · NetBanking · VISA · Master · Pay</span>
         </div>
       </footer>

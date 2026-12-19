@@ -336,7 +336,7 @@ function LoginForm() {
 
                   <p className="login-terms-note">
                     By continuing, you agree to Bookstay&apos;s{' '}
-                    <a href="#">Terms of Service</a> &amp; <a href="#">Privacy Policy</a>.
+                    <a href="/terms">Terms of Service</a> &amp; <a href="/privacy">Privacy Policy</a>.
                   </p>
                 </>
               )}

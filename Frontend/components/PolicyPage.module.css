@@ -1,0 +1,9 @@
+﻿.page { min-height:100vh; background:#faf8f2; color:#243d36; padding:32px 6vw 72px; font: 17px/1.75 system-ui,sans-serif; }
+.page article { max-width:720px; margin:auto; }
+.page header { margin:48px 0 32px; border-bottom:1px solid #ccd6cd; padding-bottom:20px; }
+.page h1,.page h2 { font:normal clamp(36px,6vw,58px)/1.15 Georgia,serif; letter-spacing:-.025em; }
+.page h2 { font-size:28px; margin:36px 0 12px; }
+.page p { margin:12px 0; }
+.page header p { color:#50675e; font-size:14px; }
+.page a { color:#165746; text-decoration:underline; text-underline-offset:4px; }
+.page nav { border-top:1px solid #ccd6cd; margin-top:44px; padding-top:24px; display:flex; gap:16px 28px; flex-wrap:wrap; font-size:15px; }
